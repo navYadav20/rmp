@@ -1,0 +1,66 @@
+import mammoth from 'mammoth';
+
+const pdf = require('pdf-extraction');
+
+interface MulterFile {
+  buffer: Buffer;
+  mimetype: string;
+  originalname: string;
+}
+
+const emailRegex = /([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+)/gi;
+const phoneRegex = /(?:\+?\d{1,3}[-\s.]?)?\(?\d{3}\)?[-\s.]?\d{3}[-\s.]?\d{4,6}/g;     //(\(?\d{3}\)?[\s\.-]?\d{3}[\s\.-]?\d{4})
+
+async function extractText(file: MulterFile): Promise<string> {
+  if (file.mimetype === 'application/pdf') {
+    const data = await pdf(file.buffer);
+    return data.text;
+  } else if (file.mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    const data = await mammoth.extractRawText({ buffer: file.buffer });
+    return data.value;
+  } else {
+    throw new Error('Unsupported file type. Only PDF and DOCX are allowed.');
+  }
+}
+
+export async function parseResumeText(file: any) {
+  const text = await extractText(file);
+
+  const emailMatch = text.match(emailRegex);
+  const phoneMatch = text.match(phoneRegex);
+
+  const T = phoneMatch ? phoneMatch.sort((a, b) => b.length - a.length)[0] : null;
+
+  let _name = 'Could not determine name';
+  
+
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0);
+
+  if (lines.length > 0) {
+      _name = lines[0];
+
+      if (emailMatch && emailMatch[0]) {
+          const emailIndexInText = text.indexOf(emailMatch[0]);
+          if (emailIndexInText > 5) { 
+               const textBeforeEmail = text.substring(0, emailIndexInText).trim();
+               const linesBefore = textBeforeEmail.split(/\r?\n/).filter(l => l.trim().length > 0);
+               if (linesBefore.length > 0) {
+                   const potentialName = linesBefore[linesBefore.length - 1].trim();
+                   if (potentialName.length > 2 && potentialName.length < 30) {
+                       _name = potentialName;
+                   }
+               }
+          }
+      }
+  }
+
+  if (_name.length > 50) {
+       _name = 'Name too long to determine';
+  }
+
+  return {
+    name: _name,
+    email: emailMatch ? emailMatch[0] : null,
+    contact: T ? T.replace(/\D+/g, '') : null, 
+  };
+}

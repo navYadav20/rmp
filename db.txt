@@ -1,0 +1,62 @@
+USE job_applications;
+
+CREATE TABLE applicants (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    contact_no VARCHAR(20),
+    skills TEXT,
+    experience_years DECIMAL(4, 1),
+    current_ctc DECIMAL(10, 2),
+    expected_ctc DECIMAL(10, 2),
+    notice_period_days INT,
+    ready_for_contract BOOLEAN DEFAULT false,
+    location VARCHAR(255),  -- You mentioned location in filters
+    resume_filename VARCHAR(255),
+    cv_upload_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+
+
+
+
+No, not directly.
+
+spaCy is a Python library. You cannot npm install it and import it into a Node.js/TypeScript file like you do with JavaScript packages.
+
+However, you have two main ways to use spaCy's power in your Node.js project:
+
+1. The Microservice Approach (Recommended)
+This is the standard way to combine different languages in a backend.
+
+Create a separate, tiny Python API: You build a simple web server (using Flask or FastAPI in Python) that has one job: receive a block of text, run it through spaCy, and send back the extracted entities (like PERSON, ORG, etc.) as JSON.
+
+Call it from Node.js: Your main Node.js backend (when it gets a resume) simply makes an HTTP request (using axios or fetch) to your internal Python API.
+
+Your Node.js code: POST /api/v1/applications/parse-resume (receives file) -> Extracts text -> POST http://localhost:8000/process-text (sends text to Python API) -> Receives JSON { "name": "John Smith", "email": "..." } -> Sends JSON back to the React front-end.
+
+Pros: Clean separation, scalable, and you use the best tool for each job. Cons: You have to run and manage two services (your Node.js app and your Python API).
+
+2. The Child Process Approach (Simpler, but slower)
+Node.js has a built-in module called child_process that can run command-line scripts.
+
+You write a standalone Python script (parser.py) that accepts text as an input, runs spaCy, and prints the JSON result to the console (print(...)).
+
+Your Node.js code uses child_process.spawn() to execute python parser.py.
+
+Node.js passes the resume text into the script's stdin and listens for the JSON data on its stdout.
+
+Pros: Keeps everything in one project folder, no separate server to run. Cons: Much slower. It has to boot up the entire Python interpreter and load the spaCy model for every single resume.
+
+3. The JavaScript-Native Alternative (Easiest)
+Instead of spaCy, you could use an NLP library built specifically for Node.js.
+
+node-nlp: This is the most popular NLP library for Node.js. It has Named Entity Recognition (NER) and other tools. You can install it with npm install node-nlp.
+
+natural: Another well-known Node.js NLP library.
+
+Pros: Stays 100% in your TypeScript ecosystem. Just npm install and go. Cons: These libraries are generally not as powerful or accurate as spaCy, especially for a complex task like resume parsing. Their default models are not as well-trained.
+
+My Recommendation
+For your project, I would start with the JavaScript-Native Alternative (node-nlp) because it's the fastest to implement. Try it out. If you find the name extraction is still not accurate enough, then switch to The Microservice Approach (#1). It's the most professional and robust solution.
