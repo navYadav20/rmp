@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { JobSeekerForm } from "./components/RegisterCandidate/JobSeekerForm";
-import { CVSearchScreen } from "./components/CVSearchScreen";
+import { CVSearchScreen } from "./components/SearchCV/CVSearchScreen";
 import { UserManagementScreen } from "./components/UserManagementScreen";
 import { LoginScreen } from "./components/LoginScreen";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";

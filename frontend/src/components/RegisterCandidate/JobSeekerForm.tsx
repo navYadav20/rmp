@@ -10,7 +10,6 @@ import {
 } from "../ui/card";
 import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import api from "../../api";
-import { SkillsSelector } from "../SkillsSelector";
 import { JobSeekerFormData } from "./types";
 import { useJobCheck } from "./hooks/useJobCheck";
 import { useResumeParser } from "./hooks/useResumeParser";
@@ -25,10 +24,8 @@ const YEARS = Array.from({ length: 31 }, (_, i) => i.toString());
 const MONTHS = Array.from({ length: 12 }, (_, i) => i.toString());
 
 export function JobSeekerForm() {
-  // job check hook
   const { isLoadingJob, jobError, jobDetails, jobId } = useJobCheck();
 
-  // react-hook-form
   const {
     register,
     handleSubmit,
@@ -51,7 +48,6 @@ export function JobSeekerForm() {
     },
   });
 
-  // resume parser hook (requires setValue to autofill)
   const { selectedFile, isParsing, handleFileChange, resetFile } =
     useResumeParser(setValue);
 
@@ -59,11 +55,11 @@ export function JobSeekerForm() {
   const [expYear, setExpYear] = useState("0");
   const [expMonth, setExpMonth] = useState("0");
 
-  // to trigger native input click from CVUploadSection
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    const combinedExperience = `${expYear}.${expMonth}`;
+    const formattedMonth = expMonth.padStart(2, "0");
+    const combinedExperience = `${expYear}.${formattedMonth}`;
     setValue("totalExperience", combinedExperience);
   }, [expYear, expMonth, setValue]);
 
@@ -132,7 +128,6 @@ export function JobSeekerForm() {
     if (el) el.click();
   };
 
-  // --- RENDER: LOADING STATE ---
   if (isLoadingJob) {
     return (
       <div className="flex flex-col items-center justify-center h-64 space-y-4">
@@ -142,7 +137,6 @@ export function JobSeekerForm() {
     );
   }
 
-  // --- RENDER: ERROR STATE (Job Not Found / Closed) ---
   if (jobError) {
     return (
       <Card className="max-w-xl mx-auto mt-8 border-destructive/50 bg-destructive/5">

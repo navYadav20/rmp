@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import pool from "../config/db";
 import { RowDataPacket, ResultSetHeader } from "mysql2";
 import { parseResumeText } from "../services/parser.service";
-// import { parseResumeText } from '../services/skill.service';
 
 // api  parse resume and return data
 export const parseResume = async (req: Request, res: Response) => {
@@ -40,8 +39,6 @@ export const submitApplication = async (req: Request, res: Response) => {
       job_id,
     } = req.body;
 
-    // Handle job_id: It might be an empty string "" if coming from general form
-    // We treat "undefined", "null", or "" as NO JOB.
     let jobIdToApply = job_id || req.query.job_id;
     if (
       jobIdToApply === "" ||
@@ -61,7 +58,7 @@ export const submitApplication = async (req: Request, res: Response) => {
       ready_for_contract
     );
 
-    // --- STEP 1: HANDLE APPLICANT (Upsert) - ALWAYS RUNS ---
+    // 1 HANDLE APPLICANT (Upsert) - ALWAYS RUNS
 
     // Check if applicant exists by Email OR Phone
     const checkSql = `SELECT id FROM applicants WHERE email = ? OR contact_no = ? LIMIT 1`;
@@ -122,7 +119,7 @@ export const submitApplication = async (req: Request, res: Response) => {
       applicantId = result.insertId;
     }
 
-    // --- STEP 2: HANDLE JOB APPLICATION (Link) - ONLY IF JOB ID EXISTS ---
+    // 2. HANDLE JOB APPLICATION (Link) - ONLY IF JOB ID EXISTS
 
     if (jobIdToApply) {
       const applicationSql = `
@@ -133,9 +130,7 @@ export const submitApplication = async (req: Request, res: Response) => {
       try {
         await connection.query(applicationSql, [jobIdToApply, applicantId]);
       } catch (appError: any) {
-        // Check for duplicate entry (Error Code 1062)
         if (appError.code === "ER_DUP_ENTRY") {
-          // If they already applied, we just commit the Applicant update and return success (or a specific warning if you prefer)
           await connection.commit();
           return res.status(200).send({
             message: "Profile updated. (You have already applied for this job)",
@@ -148,7 +143,6 @@ export const submitApplication = async (req: Request, res: Response) => {
       await connection.commit();
       res.status(201).send({ message: "Application submitted successfully!" });
     } else {
-      // --- General Registration (No Job ID) ---
       await connection.commit();
       res.status(201).send({ message: "Profile registered successfully!" });
     }
@@ -233,5 +227,71 @@ export const getApplications = async (req: Request, res: Response) => {
     res
       .status(500)
       .send({ message: "Error fetching applications", error: error.message });
+  }
+};
+
+// api4 update applicants details
+export const updateApplicant = async (req: Request, res: Response) => {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const applicantId = req.params.id;
+    const {
+      name,
+      email,
+      contact_no,
+      skills,
+      experience_years,
+      current_ctc,
+      expected_ctc,
+      notice_period_days,
+      ready_for_contract,
+      location,
+    } = req.body;
+    let updateSql = `update applicants set name=?, email=?, contact_no=?, skills=?, experience_years=?,
+      current_ctc=?, expected_ctc=?, notice_period_days=?, ready_for_contract=?, location=?`;
+
+    const params = [
+      name,
+      email,
+      contact_no,
+      skills,
+      experience_years,
+      current_ctc,
+      expected_ctc,
+      notice_period_days,
+      ["true", "1", true, "yes"].includes(ready_for_contract),
+      location,
+    ];
+
+    if (req.file) {
+      const newFilename = req.file.filename;
+      updateSql += `, resume_filename = ?, cv_upload_date = NOW()`;
+      params.push(newFilename);
+
+      // const [oldRows] = await connection.query('SELECT resume_filename FROM applicants WHERE id = ?', [applicantId]);
+    }
+    updateSql += `where id = ?`;
+    params.push(applicantId);
+    await connection.query(updateSql, params);
+    await connection.commit();
+
+    const [updatedRows] = await connection.query<RowDataPacket[]>(
+      "SELECT * FROM applicants WHERE id = ?",
+      [applicantId]
+    );
+
+    res.status(200).json({
+      message: "Candidate updated successfully",
+      candidate: updatedRows[0],
+    });
+  } catch (error: any) {
+    await connection.rollback();
+    console.error("Error updating applicant:", error);
+    res
+      .status(500)
+      .send({ message: "Error updating candidate", error: error.message });
+  } finally {
+    connection.release();
   }
 };

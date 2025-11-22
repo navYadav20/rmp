@@ -106,11 +106,11 @@ export const ProfessionalInfoSection: React.FC<Props> = ({
         <div className="space-y-2">
           <Label htmlFor="currentCTC">Current CTC *</Label>
           <div className="relative">
-            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            {/* <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" /> */}
             <Input
               id="currentCTC"
-              placeholder="e.g., 50000 or 5 LPA"
-              className={`pl-10 ${errors.currentCTC ? "border-red-500" : ""}`}
+              placeholder="e.g., 400000 "
+              // className={`pl-10 ${errors.currentCTC ? "border-red-500" : ""}`}
               {...register("currentCTC", {
                 required: "Current CTC is required",
               })}
@@ -121,11 +121,11 @@ export const ProfessionalInfoSection: React.FC<Props> = ({
         <div className="space-y-2">
           <Label htmlFor="expectedCTC">Expected CTC *</Label>
           <div className="relative">
-            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            {/* <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" /> */}
             <Input
               id="expectedCTC"
-              placeholder="e.g., 70000 or 7 LPA"
-              className={`pl-10 ${errors.expectedCTC ? "border-red-500" : ""}`}
+              placeholder="e.g., 700000 "
+              // className={`pl-10 ${errors.expectedCTC ? "border-red-500" : ""}`}
               {...register("expectedCTC", {
                 required: "Expected CTC is required",
               })}

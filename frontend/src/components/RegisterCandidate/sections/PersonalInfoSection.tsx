@@ -43,7 +43,7 @@ export const PersonalInfoSection: React.FC<Props> = ({
             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <Input
               id="mobile"
-              placeholder="+1 (555) 000-0000"
+              placeholder="+917762XXXXXX"
               className={`pl-10 ${errors.mobile ? "border-red-500" : ""}`}
               {...register("mobile", {
                 required: "Mobile number is required",
