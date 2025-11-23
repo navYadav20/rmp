@@ -15,7 +15,7 @@ import { FilterSection } from "./sections/FilterSection";
 import { ResultsTable } from "./sections/ResultsTable";
 import { EditCandidateForm } from "../EditCandidateForm";
 import { ImportDataDialog } from "../ImportDataDialog";
-
+import axios from "axios";
 import {
   Dialog,
   DialogContent,
@@ -169,13 +169,54 @@ export function CVSearchScreen() {
   };
 
   // view/download/edit functions
-  const handleDownloadCV = (candidate: Candidate) => {
+
+  const handleDownloadCV = async (candidate: Candidate) => {
     if (!candidate.resume_filename) {
-      toast.error("No resume file found for this candidate.");
+      toast.error("No resume file found.");
       return;
     }
-    window.open(`${FILE_BASE_URL}${candidate.resume_filename}`, "_blank");
-    toast.success(`Downloading CV for ${candidate.name}`);
+
+    const fileUrl = `${FILE_BASE_URL}${candidate.resume_filename}`;
+    const toastId = toast.loading("Downloading CV...");
+
+    try {
+      // 1. Fetch the file as a "blob" (binary large object)
+      const response = await axios.get(fileUrl, {
+        responseType: "blob", // Important: tells axios to handle binary data
+      });
+
+      // 2. Create a temporary URL for this blob
+      const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
+
+      // 3. Create a hidden link element
+      const link = document.createElement("a");
+      link.href = blobUrl;
+
+      // 4. Set the filename (you can customize this)
+      // e.g., "John_Doe_Resume.pdf"
+      const extension = candidate.resume_filename.split(".").pop();
+      link.setAttribute(
+        "download",
+        `${candidate.name.replace(/\s+/g, "_")}_CV.${extension}`
+      );
+
+      // 5. Programmatically click the link
+      document.body.appendChild(link);
+      link.click();
+
+      // 6. Cleanup
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+
+      toast.dismiss(toastId);
+      toast.success("Download started");
+    } catch (error) {
+      console.error("Download failed:", error);
+      toast.dismiss(toastId);
+      toast.error(
+        "Failed to download file. It might be missing from the server."
+      );
+    }
   };
 
   const handleViewCV = (candidate: Candidate) => {
