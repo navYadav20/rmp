@@ -3,8 +3,9 @@ import { JobSeekerForm } from "./components/RegisterCandidate/JobSeekerForm";
 import { CVSearchScreen } from "./components/SearchCV/CVSearchScreen";
 import { UserManagementScreen } from "./components/UserManagementScreen";
 import { LoginScreen } from "./components/LoginScreen";
+import { Jobs } from "./components/jobs/Jobs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
-import { UserPlus, Search, Users, LogOut } from "lucide-react";
+import { UserPlus, Search, Users, LogOut, Briefcase } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { toast } from "sonner";
 
@@ -57,12 +58,8 @@ export default function App() {
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <div className="text-center flex-1">
-            <h1 className="text-slate-900 mb-2">
-              Recruitment Management System
-            </h1>
-            <p className="text-slate-600">
-              Streamline your hiring process with our comprehensive platform
-            </p>
+            <h1 className="text-slate-900 mb-2">Recruitment Management System</h1>
+            <p className="text-slate-600">Streamline your hiring process with our comprehensive platform</p>
           </div>
           <div className="flex items-center gap-4">
             <div className="text-right">
@@ -77,7 +74,7 @@ export default function App() {
         </div>
 
         <Tabs defaultValue="search" className="w-full">
-          <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-3 mb-8">
+          <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-4 mb-8">
             <TabsTrigger value="search" className="flex items-center gap-2">
               <Search className="w-4 h-4" />
               Search CVs
@@ -85,6 +82,10 @@ export default function App() {
             <TabsTrigger value="register" className="flex items-center gap-2">
               <UserPlus className="w-4 h-4" />
               Register Candidate
+            </TabsTrigger>
+            <TabsTrigger value="jobs" className="flex items-center gap-2">
+              <Briefcase className="w-4 h-4" />
+              Job Postings
             </TabsTrigger>
             <TabsTrigger value="users" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
@@ -100,6 +101,10 @@ export default function App() {
             <div className="max-w-4xl mx-auto">
               <JobSeekerForm />
             </div>
+          </TabsContent>
+
+          <TabsContent value="jobs">
+            <Jobs />
           </TabsContent>
 
           <TabsContent value="users">
