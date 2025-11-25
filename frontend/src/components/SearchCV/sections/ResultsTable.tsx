@@ -14,15 +14,10 @@ import {
   CardTitle,
   CardDescription,
 } from "../../ui/card";
-import { Inbox, FileUp, FileDown, Download, Eye, Edit } from "lucide-react";
-import {
-  Candidate,
-  formatExperience,
-  formatNoticePeriod,
-  formatDate,
-} from "../types";
+import { Inbox, FileUp, FileDown, Loader2 } from "lucide-react";
+import { Candidate } from "../types";
 import { Button } from "../../ui/button";
-import { Badge } from "../../ui/badge";
+import { TableRowItem } from "./TableRowItem";
 
 interface Props {
   searchResults: Candidate[];
@@ -73,7 +68,12 @@ export const ResultsTable: React.FC<Props> = ({
               onClick={handleExport}
               disabled={isExporting}
             >
-              <FileDown className="w-4 h-4 mr-2" /> Export
+              {isExporting ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <FileDown className="w-4 h-4 mr-2" />
+              )}
+              Export
             </Button>
           </div>
         </div>
@@ -121,89 +121,13 @@ export const ResultsTable: React.FC<Props> = ({
                     </TableRow>
                   ) : (
                     searchResults.map((candidate) => (
-                      <TableRow key={candidate.id}>
-                        <TableCell>
-                          <div className="text-slate-900">{candidate.name}</div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="text-sm">
-                            <div>{candidate.email}</div>
-                            <div className="text-slate-500">
-                              {candidate.mobile}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1 max-w-xs">
-                            {candidate.keySkills.map((skill, idx) => (
-                              <Badge key={idx} variant="secondary">
-                                {skill}
-                              </Badge>
-                            ))}
-                          </div>
-                        </TableCell>
-                        <TableCell>{candidate.location}</TableCell>
-                        <TableCell>
-                          {formatExperience(candidate.totalExperience)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline">
-                            {formatNoticePeriod(candidate.noticePeriod)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {parseInt(
-                            candidate.currentCTC || "0"
-                          ).toLocaleString()}
-                        </TableCell>
-                        <TableCell>
-                          {parseInt(
-                            candidate.expectedCTC || "0"
-                          ).toLocaleString()}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              candidate.contractRole === "yes"
-                                ? "default"
-                                : "secondary"
-                            }
-                          >
-                            {candidate.contractRole === "yes" ? "Yes" : "No"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {formatDate(candidate.cvUploadDate)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => onEdit(candidate)}
-                              title="Edit Candidate"
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => onView(candidate)}
-                              title="View CV"
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => onDownload(candidate)}
-                              title="Download CV"
-                            >
-                              <Download className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                      <TableRowItem
+                        key={candidate.id}
+                        candidate={candidate}
+                        onEdit={onEdit}
+                        onView={onView}
+                        onDownload={onDownload}
+                      />
                     ))
                   )}
                 </TableBody>

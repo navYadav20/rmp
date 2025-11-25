@@ -23,6 +23,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "../ui/dialog";
+import { format } from "date-fns";
 
 // initial filters
 const initialFilters: Filters = {
@@ -71,21 +72,22 @@ export function CVSearchScreen() {
         params.append("minExperience", filters.experience);
       }
     }
+
     if (filters.noticePeriod)
       params.append("noticePeriod", filters.noticePeriod);
     if (filters.maxCTC) params.append("maxCTC", filters.maxCTC);
     if (filters.contractRole)
       params.append("readyForContract", filters.contractRole);
-    if (filters.uploadDateFrom)
+
+    if (filters.uploadDateFrom) {
       params.append(
-        "uploadDate",
-        new Date(filters.uploadDateFrom).toISOString().slice(0, 10)
+        "uploadDateFrom",
+        format(filters.uploadDateFrom, "yyyy-MM-dd")
       );
-    if (filters.uploadDateTo && !filters.uploadDateFrom)
-      params.append(
-        "uploadDate",
-        new Date(filters.uploadDateTo).toISOString().slice(0, 10)
-      );
+    }
+    if (filters.uploadDateTo) {
+      params.append("uploadDateTo", format(filters.uploadDateTo, "yyyy-MM-dd"));
+    }
 
     try {
       const response = await api.get(`/applications?${params.toString()}`);
@@ -169,7 +171,6 @@ export function CVSearchScreen() {
   };
 
   // view/download/edit functions
-
   const handleDownloadCV = async (candidate: Candidate) => {
     if (!candidate.resume_filename) {
       toast.error("No resume file found.");
@@ -180,31 +181,24 @@ export function CVSearchScreen() {
     const toastId = toast.loading("Downloading CV...");
 
     try {
-      // 1. Fetch the file as a "blob" (binary large object)
       const response = await axios.get(fileUrl, {
-        responseType: "blob", // Important: tells axios to handle binary data
+        responseType: "blob",
       });
 
-      // 2. Create a temporary URL for this blob
       const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
 
-      // 3. Create a hidden link element
       const link = document.createElement("a");
       link.href = blobUrl;
 
-      // 4. Set the filename (you can customize this)
-      // e.g., "John_Doe_Resume.pdf"
       const extension = candidate.resume_filename.split(".").pop();
       link.setAttribute(
         "download",
         `${candidate.name.replace(/\s+/g, "_")}_CV.${extension}`
       );
 
-      // 5. Programmatically click the link
       document.body.appendChild(link);
       link.click();
 
-      // 6. Cleanup
       link.remove();
       window.URL.revokeObjectURL(blobUrl);
 

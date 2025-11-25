@@ -213,9 +213,14 @@ export const getApplications = async (req: Request, res: Response) => {
       params.push(isContractReady);
     }
 
-    if (req.query.uploadDate) {
-      query += " AND DATE(cv_upload_date) = ?";
-      params.push(req.query.uploadDate as string);
+    if (req.query.uploadDateFrom) {
+      query += " AND DATE(cv_upload_date) >= ?";
+      params.push(req.query.uploadDateFrom as string);
+    }
+
+    if (req.query.uploadDateTo) {
+      query += " AND DATE(cv_upload_date) <= ?";
+      params.push(req.query.uploadDateTo as string);
     }
 
     query += " ORDER BY cv_upload_date DESC";
