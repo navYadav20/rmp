@@ -1,6 +1,17 @@
-import React from 'react';
-import { X, MapPin, Briefcase, Clock, DollarSign, Calendar, Phone, Mail, Link as LinkIcon, Edit2 } from 'lucide-react';
-import { Job } from './JobList';
+import React from "react";
+import {
+  X,
+  MapPin,
+  Briefcase,
+  Clock,
+  DollarSign,
+  Calendar,
+  Phone,
+  Mail,
+  Link as LinkIcon,
+  Edit2,
+} from "lucide-react";
+import { Job } from "./JobList";
 
 interface JobDetailsProps {
   job: Job;
@@ -65,7 +76,9 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
               {job.location_city}
               {job.location_state && `, ${job.location_state}`}
               {job.is_remote_allowed && (
-                <span className="block text-sm text-indigo-600 mt-1">Remote OK</span>
+                <span className="block text-sm text-indigo-600 mt-1">
+                  Remote OK
+                </span>
               )}
             </p>
           </div>
@@ -79,19 +92,23 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
             </div>
             <p>{job.employment_type}</p>
             {job.seniority_level && (
-              <p className="text-sm text-gray-600 mt-1">{job.seniority_level}</p>
+              <p className="text-sm text-gray-600 mt-1">
+                {job.seniority_level}
+              </p>
             )}
           </div>
         )}
 
-        {(job.min_experience !== undefined || job.max_experience !== undefined) && (
+        {(job.min_experience !== undefined ||
+          job.max_experience !== undefined) && (
           <div className="bg-white rounded-lg border border-gray-200 p-4">
             <div className="flex items-center gap-2 text-gray-600 mb-1">
               <Clock className="w-4 h-4" />
               <span className="text-sm">Experience</span>
             </div>
             <p>
-              {job.min_experience !== undefined && job.max_experience !== undefined
+              {job.min_experience !== undefined &&
+              job.max_experience !== undefined
                 ? `${job.min_experience} - ${job.max_experience} years`
                 : job.min_experience !== undefined
                 ? `${job.min_experience}+ years`
@@ -108,10 +125,10 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
             </div>
             <p>
               {job.min_ctc !== undefined && job.max_ctc !== undefined
-                ? `${job.currency || 'INR'} ${job.min_ctc}L - ${job.max_ctc}L`
+                ? `${job.currency || "INR"} ${job.min_ctc}L - ${job.max_ctc}L`
                 : job.min_ctc !== undefined
-                ? `${job.currency || 'INR'} ${job.min_ctc}L+`
-                : `Up to ${job.currency || 'INR'} ${job.max_ctc}L`}
+                ? `${job.currency || "INR"} ${job.min_ctc}L+`
+                : `Up to ${job.currency || "INR"} ${job.max_ctc}L`}
             </p>
           </div>
         )}
@@ -146,7 +163,9 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
       {job.responsibilities && (
         <div className="bg-white rounded-lg border border-gray-200 p-6">
           <h2 className="mb-3">Responsibilities</h2>
-          <p className="text-gray-700 whitespace-pre-wrap">{job.responsibilities}</p>
+          <p className="text-gray-700 whitespace-pre-wrap">
+            {job.responsibilities}
+          </p>
         </div>
       )}
 
@@ -154,7 +173,9 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
       {job.qualifications && (
         <div className="bg-white rounded-lg border border-gray-200 p-6">
           <h2 className="mb-3">Qualifications</h2>
-          <p className="text-gray-700 whitespace-pre-wrap">{job.qualifications}</p>
+          <p className="text-gray-700 whitespace-pre-wrap">
+            {job.qualifications}
+          </p>
         </div>
       )}
 
@@ -255,7 +276,9 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
           )}
           <div>
             <span className="text-gray-600">Last updated:</span>
-            <p className="mt-1">{new Date(job.updated_at).toLocaleDateString()}</p>
+            <p className="mt-1">
+              {new Date(job.updated_at).toLocaleDateString()}
+            </p>
           </div>
         </div>
       </div>

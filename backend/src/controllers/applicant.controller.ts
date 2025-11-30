@@ -2,6 +2,9 @@ import { Request, Response } from "express";
 import pool from "../config/db";
 import { RowDataPacket, ResultSetHeader } from "mysql2";
 import { parseResumeText } from "../services/parser.service";
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { s3Client, BUCKET_NAME } from "../config/s3";
 
 // api  parse resume and return data
 export const parseResume = async (req: Request, res: Response) => {
@@ -53,7 +56,7 @@ export const submitApplication = async (req: Request, res: Response) => {
       return res.status(400).send({ message: "Resume file is required." });
     }
 
-    const resume_filename = req.file.filename;
+    const resume_filename = (req.file as any).key;
     const isContractReady = ["true", "1", true, "yes"].includes(
       ready_for_contract
     );
@@ -298,5 +301,36 @@ export const updateApplicant = async (req: Request, res: Response) => {
       .send({ message: "Error updating candidate", error: error.message });
   } finally {
     connection.release();
+  }
+};
+
+export const getResumeUrl = async (req: Request, res: Response) => {
+  try {
+    const applicantId = req.params.id;
+
+    //  Get the S3 Key (filename) from the database
+    const [rows] = await pool.query<RowDataPacket[]>(
+      "SELECT resume_filename FROM applicants WHERE id = ?",
+      [applicantId]
+    );
+
+    if (rows.length === 0 || !rows[0].resume_filename) {
+      return res.status(404).send({ message: "Resume not found" });
+    }
+
+    const s3Key = rows[0].resume_filename; // This should be "resumes/email-123.pdf"
+
+    //  Generate a temporary Signed URL (valid for 15 minutes)
+    const command = new GetObjectCommand({
+      Bucket: BUCKET_NAME,
+      Key: s3Key,
+    });
+
+    const signedUrl = await getSignedUrl(s3Client, command, { expiresIn: 900 }); // 900 seconds = 15 mins
+
+    res.status(200).json({ url: signedUrl });
+  } catch (error: any) {
+    console.error("Error generating signed URL:", error);
+    res.status(500).send({ message: "Error generating resume link" });
   }
 };

@@ -1,117 +1,62 @@
-import { useState, useEffect } from "react";
-import { JobSeekerForm } from "./components/RegisterCandidate/JobSeekerForm";
-import { CVSearchScreen } from "./components/SearchCV/CVSearchScreen";
-import { UserManagementScreen } from "./components/UserManagementScreen";
-import { LoginScreen } from "./components/LoginScreen";
-import { Jobs } from "./components/jobs/Jobs";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
-import { UserPlus, Search, Users, LogOut, Briefcase } from "lucide-react";
-import { Button } from "./components/ui/button";
-import { toast } from "sonner";
+import React from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { useAuth } from "./auth/AuthContext.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import { LoginScreen as LoginPage } from "./pages/login/LoginScreen";
+import { JobSeekerForm } from "./pages/RegisterCandidate/JobSeekerForm";
+import { CVSearchScreen } from "./pages/SearchCV/CVSearchScreen";
+import { UserManagementScreen } from "./pages/user/UserManagementScreen";
+import { Jobs } from "./pages/jobs/Jobs";
+import NotFound from "./pages/NotFound.jsx";
+import AppLayout from "./components/AppLayout.js";
 
-export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [userEmail, setUserEmail] = useState("");
-  const [userRole, setUserRole] = useState("");
+const App = () => {
+  const { isAuthenticated, loading } = useAuth();
 
-  // Check for existing session on mount
-  useEffect(() => {
-    const storedEmail = localStorage.getItem("userEmail");
-    const storedRole = localStorage.getItem("userRole");
-
-    if (storedEmail && storedRole) {
-      setIsAuthenticated(true);
-      setUserEmail(storedEmail);
-      setUserRole(storedRole);
-    }
-  }, []);
-
-  const handleLoginSuccess = () => {
-    const email = localStorage.getItem("userEmail");
-    const role = localStorage.getItem("userRole");
-
-    if (email && role) {
-      setIsAuthenticated(true);
-      setUserEmail(email);
-      setUserRole(role);
-    }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem("userEmail");
-    localStorage.removeItem("userRole");
-    sessionStorage.clear();
-    setIsAuthenticated(false);
-    setUserEmail("");
-    setUserRole("");
-    toast.success("Logged out successfully");
-  };
-
-  // Show login screen if not authenticated
-  if (!isAuthenticated) {
-    return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p>Loading...</p>
+      </div>
+    );
   }
 
-  // Show main application if authenticated
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-12 px-4">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <div className="text-center flex-1">
-            <h1 className="text-slate-900 mb-2">Recruitment Management System</h1>
-            <p className="text-slate-600">Streamline your hiring process with our comprehensive platform</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <p className="text-sm text-slate-700">{userEmail}</p>
-              <p className="text-xs text-slate-500 capitalize">{userRole}</p>
-            </div>
-            <Button variant="outline" size="sm" onClick={handleLogout}>
-              <LogOut className="w-4 h-4 mr-2" />
-              Logout
-            </Button>
-          </div>
-        </div>
+    <Routes>
+      {/* Root redirect */}
+      <Route
+        path="/"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/search-cvs" replace />
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
 
-        <Tabs defaultValue="search" className="w-full">
-          <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-4 mb-8">
-            <TabsTrigger value="search" className="flex items-center gap-2">
-              <Search className="w-4 h-4" />
-              Search CVs
-            </TabsTrigger>
-            <TabsTrigger value="register" className="flex items-center gap-2">
-              <UserPlus className="w-4 h-4" />
-              Register Candidate
-            </TabsTrigger>
-            <TabsTrigger value="jobs" className="flex items-center gap-2">
-              <Briefcase className="w-4 h-4" />
-              Job Postings
-            </TabsTrigger>
-            <TabsTrigger value="users" className="flex items-center gap-2">
-              <Users className="w-4 h-4" />
-              User Management
-            </TabsTrigger>
-          </TabsList>
+      {/* Public login */}
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? <Navigate to="/search-cvs" replace /> : <LoginPage />
+        }
+      />
 
-          <TabsContent value="search">
-            <CVSearchScreen />
-          </TabsContent>
+      {/* Protected area with layout */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/search-cvs" element={<CVSearchScreen />} />
+          <Route path="/submit-application" element={<JobSeekerForm />} />
+          <Route path="/job-posting" element={<Jobs />} />
+          <Route path="/user-management" element={<UserManagementScreen />} />
+        </Route>
+      </Route>
 
-          <TabsContent value="register">
-            <div className="max-w-4xl mx-auto">
-              <JobSeekerForm />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="jobs">
-            <Jobs />
-          </TabsContent>
-
-          <TabsContent value="users">
-            <UserManagementScreen />
-          </TabsContent>
-        </Tabs>
-      </div>
-    </div>
+      {/* 404 */}
+      <Route path="*" element={<NotFound />} />
+    </Routes>
   );
-}
+};
+
+export default App;

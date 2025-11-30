@@ -1,0 +1,106 @@
+import React from "react";
+import { Button } from "../../../components/ui/button";
+import { Badge } from "../../../components/ui/badge";
+import { Edit, Eye, Download } from "lucide-react";
+import { TableCell, TableRow } from "../../../components/ui/table";
+import {
+  Candidate,
+  formatExperience,
+  formatNoticePeriod,
+  formatDate,
+} from "../types";
+
+interface Props {
+  candidate: Candidate;
+  onEdit: (c: Candidate) => void;
+  onView: (c: Candidate) => void;
+  onDownload: (c: Candidate) => void;
+}
+
+export const TableRowItem: React.FC<Props> = ({
+  candidate,
+  onEdit,
+  onView,
+  onDownload,
+}) => {
+  return (
+    <TableRow>
+      <TableCell>
+        <div className="font-medium text-slate-900">{candidate.name}</div>
+      </TableCell>
+      <TableCell>
+        <div className="text-sm">
+          <div>{candidate.email}</div>
+          <div className="text-slate-500">{candidate.mobile}</div>
+        </div>
+      </TableCell>
+      <TableCell>
+        <div className="flex flex-wrap gap-1 max-w-[200px]">
+          {candidate.keySkills.slice(0, 6).map((skill, index) => (
+            <Badge
+              key={index}
+              variant="secondary"
+              className="text-[10px] px-1 py-0"
+            >
+              {skill}
+            </Badge>
+          ))}
+          {candidate.keySkills.length > 6 && (
+            <span className="text-xs text-muted-foreground">
+              +{candidate.keySkills.length - 6}
+            </span>
+          )}
+        </div>
+      </TableCell>
+      <TableCell>{candidate.location}</TableCell>
+      <TableCell>{formatExperience(candidate.totalExperience)}</TableCell>
+      <TableCell>
+        <Badge variant="outline">
+          {formatNoticePeriod(candidate.noticePeriod)}
+        </Badge>
+      </TableCell>
+      <TableCell>
+        {parseInt(candidate.currentCTC || "0").toLocaleString()}
+      </TableCell>
+      <TableCell>
+        {parseInt(candidate.expectedCTC || "0").toLocaleString()}
+      </TableCell>
+      <TableCell>
+        <Badge
+          variant={candidate.contractRole === "yes" ? "default" : "secondary"}
+        >
+          {candidate.contractRole === "yes" ? "Yes" : "No"}
+        </Badge>
+      </TableCell>
+      <TableCell>{formatDate(candidate.cvUploadDate)}</TableCell>
+      <TableCell>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onEdit(candidate)}
+            title="Edit Candidate"
+          >
+            <Edit className="w-4 h-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onView(candidate)}
+            title="View CV"
+          >
+            <Eye className="w-4 h-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onDownload(candidate)}
+            title="Download CV"
+          >
+            <Download className="w-4 h-4" />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+};

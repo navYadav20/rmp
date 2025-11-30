@@ -4,6 +4,7 @@ import {
   submitApplication,
   getApplications,
   updateApplicant,
+  getResumeUrl,
 } from "../controllers/applicant.controller";
 import { _parseUpload, submitUpload } from "../middleware/upload.middleware";
 
@@ -20,5 +21,7 @@ router.get("/", getApplications);
 
 //route for update applicants info
 router.put("/:id", submitUpload.single("resume"), updateApplicant);
+
+router.get("/:id/resume", getResumeUrl);
 
 export default router;
