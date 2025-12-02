@@ -6,7 +6,15 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3Client, BUCKET_NAME } from "../config/s3";
 
-// api  parse resume and return data
+// helper to sanitise inputs
+const getSingleString = (val: any): string => {
+  if (Array.isArray(val)) {
+    return val.length > 0 ? String(val[0]) : "";
+  }
+  return val ? String(val) : "";
+};
+
+// api 1  parse resume and return data
 export const parseResume = async (req: Request, res: Response) => {
   try {
     if (!req.file) {
@@ -21,24 +29,26 @@ export const parseResume = async (req: Request, res: Response) => {
   }
 };
 
-// api submit application
+// api 2 submit application
 export const submitApplication = async (req: Request, res: Response) => {
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
 
+    // sanitize inputs
+    const name = getSingleString(req.body.name);
+    const email = getSingleString(req.body.email);
+    const contact_no = getSingleString(req.body.contact_no);
+    const location = getSingleString(req.body.location);
+
     const {
-      name,
-      email,
-      contact_no,
       skills,
       experience_years,
       current_ctc,
       expected_ctc,
       notice_period_days,
       ready_for_contract,
-      location,
       job_id,
     } = req.body;
 
@@ -56,7 +66,7 @@ export const submitApplication = async (req: Request, res: Response) => {
       return res.status(400).send({ message: "Resume file is required." });
     }
 
-    const resume_filename = (req.file as any).key;
+    const resume_filename = (req.file as any).key || req.file.filename;
     const isContractReady = ["true", "1", true, "yes"].includes(
       ready_for_contract
     );
@@ -160,11 +170,18 @@ export const submitApplication = async (req: Request, res: Response) => {
   }
 };
 
-// api 3 get all applications  with Filters
+// api 3 get all applications  with filters - pagiantion
 export const getApplications = async (req: Request, res: Response) => {
   try {
-    let query = "SELECT * FROM applicants WHERE 1=1";
-    const params: (string | number | boolean)[] = [];
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 15;
+    const offset = (page - 1) * limit;
+
+    let whereClause = "WHERE 1=1";
+    const filterParams: (string | number | boolean)[] = [];
+
+    // let query = "SELECT * FROM applicants WHERE 1=1";
+    // const params: (string | number | boolean)[] = [];
 
     const getNumberValue = (key: string): number | null => {
       const value = req.query[key];
@@ -175,36 +192,36 @@ export const getApplications = async (req: Request, res: Response) => {
     };
 
     if (req.query.skill) {
-      query += " AND skills LIKE ?";
-      params.push(`%${req.query.skill}%`);
+      whereClause += " AND skills LIKE ?";
+      filterParams.push(`%${req.query.skill}%`);
     }
 
     if (req.query.location) {
-      query += " AND location LIKE ?";
-      params.push(`%${req.query.location}%`);
+      whereClause += " AND location LIKE ?";
+      filterParams.push(`%${req.query.location}%`);
     }
 
     const minExp = getNumberValue("minExperience");
     const maxExp = getNumberValue("maxExperience");
     if (minExp !== null) {
-      query += " AND experience_years >= ?";
-      params.push(minExp);
+      whereClause += " AND experience_years >= ?";
+      filterParams.push(minExp);
     }
     if (maxExp !== null) {
-      query += " AND experience_years <= ?";
-      params.push(maxExp);
+      whereClause += " AND experience_years <= ?";
+      filterParams.push(maxExp);
     }
 
     const noticePeriodFilter = getNumberValue("noticePeriod");
     if (noticePeriodFilter !== null) {
-      query += " AND notice_period_days = ?";
-      params.push(noticePeriodFilter);
+      whereClause += " AND notice_period_days <= ?";
+      filterParams.push(noticePeriodFilter);
     }
 
     const maxCtcFilter = getNumberValue("maxCTC");
     if (maxCtcFilter !== null) {
-      query += " AND expected_ctc <= ?";
-      params.push(maxCtcFilter);
+      whereClause += " AND expected_ctc <= ?";
+      filterParams.push(maxCtcFilter);
     }
 
     if (req.query.readyForContract) {
@@ -212,24 +229,43 @@ export const getApplications = async (req: Request, res: Response) => {
       const isContractReady = ["true", "1", "yes"].includes(
         contractValue.toLowerCase()
       );
-      query += " AND ready_for_contract = ?";
-      params.push(isContractReady);
+      whereClause += " AND ready_for_contract = ?";
+      filterParams.push(isContractReady);
     }
 
     if (req.query.uploadDateFrom) {
-      query += " AND DATE(cv_upload_date) >= ?";
-      params.push(req.query.uploadDateFrom as string);
+      whereClause += " AND DATE(cv_upload_date) >= ?";
+      filterParams.push(req.query.uploadDateFrom as string);
     }
 
     if (req.query.uploadDateTo) {
-      query += " AND DATE(cv_upload_date) <= ?";
-      params.push(req.query.uploadDateTo as string);
+      whereClause += " AND DATE(cv_upload_date) <= ?";
+      filterParams.push(req.query.uploadDateTo as string);
     }
 
-    query += " ORDER BY cv_upload_date DESC";
+    const countSql = `SELECT COUNT(*) as total FROM applicants ${whereClause}`;
+    const [countRows] = await pool.query<RowDataPacket[]>(
+      countSql,
+      filterParams
+    );
+    const total = countRows[0].total;
 
-    const [rows] = await pool.query(query, params);
-    res.status(200).send(rows);
+    // data query (paginated results)
+    const dataSql = `SELECT * FROM applicants ${whereClause} ORDER BY cv_upload_date DESC LIMIT ? OFFSET ?`;
+    const dataParams = [...filterParams, limit, offset];
+
+    const [rows] = await pool.query(dataSql, dataParams);
+
+    // Send Response
+    res.status(200).json({
+      data: rows,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
   } catch (error: any) {
     console.error("Error fetching applications:", error);
     res
@@ -244,17 +280,17 @@ export const updateApplicant = async (req: Request, res: Response) => {
   try {
     await connection.beginTransaction();
     const applicantId = req.params.id;
+    const name = getSingleString(req.body.name);
+    const email = getSingleString(req.body.email);
+    const contact_no = getSingleString(req.body.contact_no);
+    const location = getSingleString(req.body.location);
     const {
-      name,
-      email,
-      contact_no,
       skills,
       experience_years,
       current_ctc,
       expected_ctc,
       notice_period_days,
       ready_for_contract,
-      location,
     } = req.body;
     let updateSql = `update applicants set name=?, email=?, contact_no=?, skills=?, experience_years=?,
       current_ctc=?, expected_ctc=?, notice_period_days=?, ready_for_contract=?, location=?`;
@@ -273,7 +309,7 @@ export const updateApplicant = async (req: Request, res: Response) => {
     ];
 
     if (req.file) {
-      const newFilename = req.file.filename;
+      const newFilename = (req.file as any).key || req.file.filename;
       updateSql += `, resume_filename = ?, cv_upload_date = NOW()`;
       params.push(newFilename);
 
@@ -304,11 +340,13 @@ export const updateApplicant = async (req: Request, res: Response) => {
   }
 };
 
+// api5 get secure resume URL
 export const getResumeUrl = async (req: Request, res: Response) => {
   try {
     const applicantId = req.params.id;
+    const isDownload = req.query.download === "true";
 
-    //  Get the S3 Key (filename) from the database
+    //  get the S3 Key (filename) from the database
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT resume_filename FROM applicants WHERE id = ?",
       [applicantId]
@@ -318,19 +356,128 @@ export const getResumeUrl = async (req: Request, res: Response) => {
       return res.status(404).send({ message: "Resume not found" });
     }
 
-    const s3Key = rows[0].resume_filename; // This should be "resumes/email-123.pdf"
+    const s3Key = rows[0].resume_filename; //  "resumes/email-123.pdf"
 
     //  Generate a temporary Signed URL (valid for 15 minutes)
     const command = new GetObjectCommand({
       Bucket: BUCKET_NAME,
       Key: s3Key,
+      ResponseContentDisposition: isDownload ? "attachment" : "inline",
     });
 
-    const signedUrl = await getSignedUrl(s3Client, command, { expiresIn: 900 }); // 900 seconds = 15 mins
+    const signedUrl = await getSignedUrl(s3Client, command, { expiresIn: 900 }); // 900 sec
 
     res.status(200).json({ url: signedUrl });
   } catch (error: any) {
     console.error("Error generating signed URL:", error);
     res.status(500).send({ message: "Error generating resume link" });
+  }
+};
+
+// api6 bulk import applicants
+export const bulkImportApplicants = async (req: Request, res: Response) => {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const candidates = req.body.candidates;
+
+    if (!Array.isArray(candidates) || candidates.length === 0) {
+      return res.status(400).send({ message: "No candidates data provided." });
+    }
+
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const candidate of candidates) {
+      try {
+        const email = candidate.email;
+        const contact_no = candidate.mobile; // map frontend 'mobile' to backend 'contact_no'
+
+        // skip invalid rows
+        if (!email) continue;
+
+        const checkSql = `SELECT id FROM applicants WHERE email = ? OR contact_no = ? LIMIT 1`;
+        const [existingRows] = await connection.query<RowDataPacket[]>(
+          checkSql,
+          [email, contact_no]
+        );
+
+        const skills = Array.isArray(candidate.keySkills)
+          ? candidate.keySkills.join(", ")
+          : candidate.keySkills;
+        const isContractReady = ["true", "1", true, "yes"].includes(
+          String(candidate.contractRole).toLowerCase()
+        );
+
+        const exp = parseFloat(candidate.totalExperience) || 0;
+        const notice = parseInt(candidate.noticePeriod) || 0;
+        const curCtc = parseFloat(candidate.currentCTC) || 0;
+        const expCtc = parseFloat(candidate.expectedCTC) || 0;
+
+        if (existingRows.length > 0) {
+          // UPDATE existing
+          const id = existingRows[0].id;
+          const updateSql = `
+                    UPDATE applicants SET 
+                    name=?, contact_no=?, skills=?, experience_years=?, 
+                    current_ctc=?, expected_ctc=?, notice_period_days=?, 
+                    ready_for_contract=?, location=?, cv_upload_date=NOW()
+                    WHERE id=?
+                `;
+          await connection.query(updateSql, [
+            candidate.name,
+            contact_no,
+            skills,
+            exp,
+            curCtc,
+            expCtc,
+            notice,
+            isContractReady,
+            candidate.location,
+            id,
+          ]);
+        } else {
+          // INSERT new
+          const insertSql = `
+                    INSERT INTO applicants (
+                    name, email, contact_no, skills, experience_years, 
+                    current_ctc, expected_ctc, notice_period_days, 
+                    ready_for_contract, location, resume_filename
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                `;
+          await connection.query(insertSql, [
+            candidate.name,
+            email,
+            contact_no,
+            skills,
+            exp,
+            curCtc,
+            expCtc,
+            notice,
+            isContractReady,
+            candidate.location,
+          ]);
+        }
+        successCount++;
+      } catch (err) {
+        console.error("Error importing row:", err);
+        errorCount++;
+      }
+    }
+
+    await connection.commit();
+    res.status(200).json({
+      message: `Import completed. Success: ${successCount}, Failed: ${errorCount}`,
+      successCount,
+    });
+  } catch (error: any) {
+    await connection.rollback();
+    console.error("Import error:", error);
+    res
+      .status(500)
+      .send({ message: "Error during import", error: error.message });
+  } finally {
+    connection.release();
   }
 };

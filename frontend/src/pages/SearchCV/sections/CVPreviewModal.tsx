@@ -147,7 +147,9 @@ export const CVPreviewModal: React.FC<CVPreviewModalProps> = ({
               <p className="text-slate-500 mb-4">
                 Preview not supported for this file type.
               </p>
-              <Button onClick={handleDownload}>Download File</Button>
+              <Button onClick={handleDownload}>
+                Download File Or View File
+              </Button>
             </div>
           )}
         </div>

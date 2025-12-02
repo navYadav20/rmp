@@ -1,13 +1,40 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui/dialog";
 import { Button } from "../../components/ui/button";
 import { Label } from "../../components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../../components/ui/table";
 import { Badge } from "../../components/ui/badge";
-import { Upload, ArrowRight, ArrowLeft, CheckCircle, FileSpreadsheet, Download } from "lucide-react";
-import { toast } from "sonner@2.0.3";
+import {
+  Upload,
+  ArrowRight,
+  ArrowLeft,
+  CheckCircle,
+  FileSpreadsheet,
+  Download,
+} from "lucide-react";
+import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import api from "../../api";
 
 interface Candidate {
   id: string;
@@ -34,12 +61,19 @@ interface ColumnMapping {
   [key: string]: string;
 }
 
-export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDialogProps) {
+export function ImportDataDialog({
+  open,
+  onOpenChange,
+  onImport,
+}: ImportDataDialogProps) {
+  const [isImporting, setIsImporting] = useState(false);
   const [step, setStep] = useState(1);
   const [excelData, setExcelData] = useState<any[]>([]);
   const [excelColumns, setExcelColumns] = useState<string[]>([]);
   const [columnMapping, setColumnMapping] = useState<ColumnMapping>({});
-  const [mappedPreviewData, setMappedPreviewData] = useState<Partial<Candidate>[]>([]);
+  const [mappedPreviewData, setMappedPreviewData] = useState<
+    Partial<Candidate>[]
+  >([]);
   const [fileName, setFileName] = useState("");
 
   // Database fields that need to be mapped
@@ -78,15 +112,17 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
 
         // Get column names from the first row
         const columns = Object.keys(jsonData[0] as object);
-        
+
         setExcelData(jsonData);
         setExcelColumns(columns);
-        
+
         // Auto-map columns with similar names
         const autoMapping: ColumnMapping = {};
         dbFields.forEach((dbField) => {
           const matchingColumn = columns.find(
-            (col) => col.toLowerCase().replace(/\s+/g, "") === dbField.key.toLowerCase()
+            (col) =>
+              col.toLowerCase().replace(/\s+/g, "") ===
+              dbField.key.toLowerCase()
           );
           if (matchingColumn) {
             autoMapping[dbField.key] = matchingColumn;
@@ -126,7 +162,9 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
 
     if (unmappedRequired.length > 0) {
       toast.error(
-        `Please map required fields: ${unmappedRequired.map((f) => f.label).join(", ")}`
+        `Please map required fields: ${unmappedRequired
+          .map((f) => f.label)
+          .join(", ")}`
       );
       return;
     }
@@ -134,19 +172,25 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
     // Map Excel data to database format
     const mapped = excelData.map((row) => {
       const mappedRow: Partial<Candidate> = {};
-      
+
       Object.entries(columnMapping).forEach(([dbKey, excelCol]) => {
         const value = row[excelCol];
-        
+
         if (dbKey === "keySkills") {
           // Handle skills as array - split by comma or semicolon
           mappedRow.keySkills = value
-            ? value.toString().split(/[,;]/).map((s: string) => s.trim())
+            ? value
+                .toString()
+                .split(/[,;]/)
+                .map((s: string) => s.trim())
             : [];
         } else if (dbKey === "contractRole") {
           // Normalize contract role to yes/no
           const normalized = value?.toString().toLowerCase();
-          mappedRow.contractRole = normalized === "yes" || normalized === "true" || normalized === "1" ? "yes" : "no";
+          mappedRow.contractRole =
+            normalized === "yes" || normalized === "true" || normalized === "1"
+              ? "yes"
+              : "no";
         } else {
           mappedRow[dbKey as keyof Candidate] = value?.toString() || "";
         }
@@ -159,10 +203,10 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
     setStep(3);
   };
 
-  const handleImport = () => {
+  const handleImport = async () => {
+    setIsImporting(true);
     // Convert mapped data to full Candidate objects
-    const candidates: Candidate[] = mappedPreviewData.map((data) => ({
-      id: crypto.randomUUID(),
+    const candidates = mappedPreviewData.map((data) => ({
       name: data.name || "",
       email: data.email || "",
       mobile: data.mobile || "",
@@ -176,9 +220,22 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
       cvUploadDate: new Date(),
     }));
 
-    onImport(candidates);
-    toast.success(`Successfully imported ${candidates.length} candidates!`);
-    handleClose();
+    try {
+      const response = await api.post("applications/bulk-import", {
+        candidates,
+      });
+      toast.success(response.data.message || "Import successful!");
+      onImport([]);
+      handleClose();
+    } catch (error: any) {
+      console.error("Import failed", error);
+      toast.error(
+        error.response?.data?.message || "Failed to import candidates"
+      );
+    } finally {
+      setIsImporting(false);
+    }
+    // toast.success(`Successfully imported ${candidates.length} candidates!`);
   };
 
   const handleClose = () => {
@@ -196,12 +253,12 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
     const templateData = [
       {
         Name: "John Doe",
-        "Email Address": "john.doe@email.com",
-        "Mobile Number": "+1 555-0101",
-        Location: "San Francisco, CA",
+        "Email Address": "john.23@gmail.com",
+        "Mobile Number": "+917726XXXXXX",
+        Location: "New delhi",
         "Key Skills": "React, TypeScript, Node.js",
-        "Total Experience": "5-7",
-        "Notice Period": "30-days",
+        "Total Experience": "Fresher",
+        "Notice Period": "30 days",
         "Current CTC": "120000",
         "Expected CTC": "150000",
         "Contract Role": "yes",
@@ -209,11 +266,11 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
       {
         Name: "Jane Smith",
         "Email Address": "jane.smith@email.com",
-        "Mobile Number": "+1 555-0102",
-        Location: "New York, NY",
+        "Mobile Number": "1 555-0102",
+        Location: "Bengaluru",
         "Key Skills": "Python, Django, PostgreSQL",
-        "Total Experience": "3-5",
-        "Notice Period": "immediate",
+        "Total Experience": "13 yr, 11 mo",
+        "Notice Period": "Immediate",
         "Current CTC": "90000",
         "Expected CTC": "110000",
         "Contract Role": "no",
@@ -244,14 +301,19 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto overflow-x-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileSpreadsheet className="w-5 h-5" />
             Import Candidates from Excel
           </DialogTitle>
           <DialogDescription>
-            Step {step} of 3: {step === 1 ? "Upload File" : step === 2 ? "Map Columns" : "Preview & Import"}
+            Step {step} of 3:{" "}
+            {step === 1
+              ? "Upload File"
+              : step === 2
+              ? "Map Columns"
+              : "Preview & Import"}
           </DialogDescription>
         </DialogHeader>
 
@@ -286,7 +348,9 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
 
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div className="flex items-start justify-between mb-2">
-                <h4 className="text-sm text-blue-900">Excel Format Requirements:</h4>
+                <h4 className="text-sm text-blue-900">
+                  Excel Format Requirements:
+                </h4>
                 <Button
                   variant="link"
                   size="sm"
@@ -299,7 +363,11 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
               </div>
               <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
                 <li>First row should contain column headers</li>
-                <li>Required columns: Name, Email, Mobile, Location, Key Skills, Experience, Notice Period, Current CTC, Expected CTC, Contract Role</li>
+                <li>
+                  Required columns: Name, Email, Mobile, Location, Key Skills,
+                  Experience, Notice Period, Current CTC, Expected CTC, Contract
+                  Role
+                </li>
                 <li>Skills should be comma or semicolon separated</li>
                 <li>Contract Role should be "yes" or "no"</li>
               </ul>
@@ -312,25 +380,34 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
           <div className="space-y-6 py-6">
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
               <p className="text-sm text-slate-700">
-                Map your Excel columns to database fields. Required fields are marked with <Badge variant="destructive" className="ml-1 text-xs">Required</Badge>
+                Map your Excel columns to database fields. Required fields are
+                marked with{" "}
+                <Badge variant="destructive" className="ml-1 text-xs">
+                  Required
+                </Badge>
               </p>
             </div>
 
             <div className="space-y-3">
               {dbFields.map((dbField) => (
-                <div key={dbField.key} className="grid grid-cols-3 gap-4 items-center p-3 border rounded-lg">
+                <div
+                  key={dbField.key}
+                  className="grid grid-cols-3 gap-4 items-center p-3 border rounded-lg"
+                >
                   <div className="flex items-center gap-2">
-                    <Label className="text-sm">
-                      {dbField.label}
-                    </Label>
+                    <Label className="text-sm">{dbField.label}</Label>
                     {dbField.required && (
-                      <Badge variant="destructive" className="text-xs">Required</Badge>
+                      <Badge variant="destructive" className="text-xs">
+                        Required
+                      </Badge>
                     )}
                   </div>
                   <ArrowRight className="w-4 h-4 text-slate-400 mx-auto" />
                   <Select
                     value={columnMapping[dbField.key] || "unmapped"}
-                    onValueChange={(value) => handleMappingChange(dbField.key, value)}
+                    onValueChange={(value) =>
+                      handleMappingChange(dbField.key, value)
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select Excel column" />
@@ -368,7 +445,8 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
               <div className="flex items-center gap-2">
                 <CheckCircle className="w-5 h-5 text-green-600" />
                 <p className="text-sm text-green-900">
-                  Preview of {mappedPreviewData.length} candidates ready to import
+                  Preview of {mappedPreviewData.length} candidates ready to
+                  import
                 </p>
               </div>
             </div>
@@ -384,6 +462,8 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
                     <TableHead>Skills</TableHead>
                     <TableHead>Experience</TableHead>
                     <TableHead>Notice Period</TableHead>
+                    <TableHead>Current CTC</TableHead>
+                    <TableHead>Expected CTC</TableHead>
                     <TableHead>Contract</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -397,7 +477,11 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
                           {candidate.keySkills?.slice(0, 2).map((skill, i) => (
-                            <Badge key={i} variant="secondary" className="text-xs">
+                            <Badge
+                              key={i}
+                              variant="secondary"
+                              className="text-xs"
+                            >
                               {skill}
                             </Badge>
                           ))}
@@ -410,8 +494,16 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
                       </TableCell>
                       <TableCell>{candidate.totalExperience}</TableCell>
                       <TableCell>{candidate.noticePeriod}</TableCell>
+                      <TableCell>{candidate.currentCTC}</TableCell>
+                      <TableCell>{candidate.expectedCTC}</TableCell>
                       <TableCell>
-                        <Badge variant={candidate.contractRole === "yes" ? "default" : "secondary"}>
+                        <Badge
+                          variant={
+                            candidate.contractRole === "yes"
+                              ? "default"
+                              : "secondary"
+                          }
+                        >
                           {candidate.contractRole}
                         </Badge>
                       </TableCell>
@@ -432,9 +524,19 @@ export function ImportDataDialog({ open, onOpenChange, onImport }: ImportDataDia
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Mapping
               </Button>
-              <Button onClick={handleImport} className="flex-1">
-                <Upload className="w-4 h-4 mr-2" />
-                Import {mappedPreviewData.length} Candidates
+              <Button
+                onClick={handleImport}
+                className="max-w-xs w-full"
+                disabled={isImporting}
+              >
+                {isImporting ? (
+                  "Importing..."
+                ) : (
+                  <>
+                    <Upload className="w-4 h-4 mr-2" />
+                    Import {mappedPreviewData.length} Candidates
+                  </>
+                )}
               </Button>
             </div>
           </div>

@@ -5,14 +5,16 @@ import { s3Client, BUCKET_NAME } from "../config/s3";
 
 const _parseUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 }, // memory storage for parse data
+  limits: { fileSize: 5 * 1024 * 1024 },
 });
 
 const submitUpload = multer({
   storage: multerS3({
     s3: s3Client,
     bucket: BUCKET_NAME,
-    contentType: multerS3.AUTO_CONTENT_TYPE,
+    contentType: (req, file, cb) => {
+      cb(null, file.mimetype);
+    },
     metadata: function (req, file, cb) {
       cb(null, { fieldName: file.fieldname });
     },

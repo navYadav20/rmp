@@ -22,13 +22,12 @@ interface JobDetailsProps {
   onEdit: (job: Job) => void;
 }
 
-//       {/* internal application link tobe remove */}
-
+//       {/* internal application link tobe removed */}
 export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
   const [copied, setCopied] = useState(false);
   const copyLink = () => {
     const origin = window.location.origin;
-    const url = `${origin}/?jobid=${job.id}`;
+    const url = `${origin}/apply?jobid=${job.id}`;
 
     navigator.clipboard.writeText(url);
     setCopied(true);
@@ -273,7 +272,7 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
             </p>
             <div className="flex items-center gap-2 bg-white border border-indigo-200 rounded-md px-3 py-2 w-full">
               <code className="text-sm text-gray-600 truncate flex-1">
-                {`${window.location.origin}/?jobid=${job.id}`}
+                {`${window.location.origin}/apply?jobid=${job.id}`}
               </code>
             </div>
           </div>
@@ -290,7 +289,7 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
               {copied ? "Copied" : "Copy Link"}
             </button>
             <a
-              href={`/?jobid=${job.id}`}
+              href={`/apply?jobid=${job.id}`}
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"

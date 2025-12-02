@@ -84,6 +84,7 @@ export function JobSeekerForm() {
     formData.append("resume", selectedFile);
 
     formData.append("name", data.name);
+    formData.append("email", data.email);
     formData.append("location", data.location);
     formData.append("contact_no", data.mobile);
     formData.append("skills", data.keySkills.join(", "));
@@ -165,7 +166,8 @@ export function JobSeekerForm() {
     <Card className="shadow-xl relative overflow-hidden">
       {/* Add a colored banner if applying for a specific job */}
       {jobDetails && (
-        <div className="bg-primary/10 border-b border-primary/20 p-4 flex items-center gap-3">
+        // <div className="bg-primary/10 border-b border-primary/20 p-4 flex items-center gap-3">
+        <div className="bg-secondary border-b border-secondary p-4 flex items-center gap-3">
           <CheckCircle2 className="w-5 h-5 text-primary" />
           <div>
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">

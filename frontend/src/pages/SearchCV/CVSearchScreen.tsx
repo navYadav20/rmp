@@ -24,7 +24,16 @@ import {
   DialogDescription,
 } from "../../components/ui/dialog.tsx";
 import { format } from "date-fns";
-import { CVPreviewModal } from "./sections/CVPreviewModal.tsx"; // Import the new component
+import { CVPreviewModal } from "./sections/CVPreviewModal.tsx";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+  PaginationEllipsis,
+} from "../../components/ui/pagination";
 
 // initial filters
 const initialFilters: Filters = {
@@ -54,8 +63,14 @@ export function CVSearchScreen() {
   const [previewFileUrl, setPreviewFileUrl] = useState<string | null>(null);
   const [previewCandidateName, setPreviewCandidateName] = useState("");
 
+  // PAGINATION STATE
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const ITEMS_PER_PAGE = 15;
+
   // search function
-  const handleSearch = async () => {
+  const handleSearch = async (page = 1) => {
     setIsSearching(true);
     const params = new URLSearchParams();
     if (filters.skill) params.append("skill", filters.skill);
@@ -93,10 +108,16 @@ export function CVSearchScreen() {
       params.append("uploadDateTo", format(filters.uploadDateTo, "yyyy-MM-dd"));
     }
 
+    params.append("page", page.toString());
+    params.append("limit", ITEMS_PER_PAGE.toString());
     try {
       const response = await api.get(`/applications?${params.toString()}`);
-      const mappedData = response.data.map(mapApiDataToCandidate);
+      const mappedData = response.data.data.map(mapApiDataToCandidate);
       setSearchResults(mappedData);
+      setTotalPages(response.data.pagination.totalPages);
+      setCurrentPage(response.data.pagination.page);
+      setTotalRecords(response.data.pagination.total);
+
       setIsSearched(true);
     } catch (error) {
       console.error("Failed to search candidates:", error);
@@ -106,23 +127,69 @@ export function CVSearchScreen() {
     }
   };
 
+  const onSearchClick = () => handleSearch(1);
+
   const handleReset = () => {
     setFilters(initialFilters);
     setSearchResults(candidates);
     setIsSearched(false);
+    setCurrentPage(1);
+    setTotalPages(1);
   };
 
   // export logic
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      let dataToExport: Candidate[] = [];
-      if (isSearched && searchResults.length > 0) {
-        dataToExport = searchResults;
-      } else {
-        const response = await api.get("/applications");
-        dataToExport = response.data.map(mapApiDataToCandidate);
+      const params = new URLSearchParams();
+
+      // apply all current active filters
+      if (filters.skill) params.append("skill", filters.skill);
+      if (filters.location) params.append("location", filters.location);
+
+      if (filters.experience && filters.experience !== "all") {
+        if (filters.experience === "fresher") {
+          params.append("maxExperience", "0");
+        } else if (filters.experience.includes("+")) {
+          const minVal = filters.experience.replace("+", "");
+          params.append("minExperience", minVal);
+        } else if (filters.experience.includes("-")) {
+          const parts = filters.experience.split("-");
+          if (parts.length === 2) {
+            params.append("minExperience", parts[0]);
+            params.append("maxExperience", parts[1]);
+          }
+        } else {
+          params.append("minExperience", filters.experience);
+        }
       }
+
+      if (filters.noticePeriod)
+        params.append("noticePeriod", filters.noticePeriod);
+      if (filters.maxCTC) params.append("maxCTC", filters.maxCTC);
+      if (filters.contractRole)
+        params.append("readyForContract", filters.contractRole);
+
+      if (filters.uploadDateFrom) {
+        params.append(
+          "uploadDateFrom",
+          format(filters.uploadDateFrom, "yyyy-MM-dd")
+        );
+      }
+      if (filters.uploadDateTo) {
+        params.append(
+          "uploadDateTo",
+          format(filters.uploadDateTo, "yyyy-MM-dd")
+        );
+      }
+
+      // important: Request a huge limit to bypass pagination and get ALL matching rows
+      params.append("limit", "10000");
+
+      const response = await api.get(`/applications?${params.toString()}`);
+
+      const rawData = response.data.data || [];
+      const dataToExport = rawData.map(mapApiDataToCandidate);
 
       if (dataToExport.length === 0) {
         toast.error("No data to export");
@@ -130,7 +197,7 @@ export function CVSearchScreen() {
         return;
       }
 
-      const exportData = dataToExport.map((candidate) => ({
+      const exportData = dataToExport.map((candidate: Candidate) => ({
         Name: candidate.name,
         Email: candidate.email,
         Mobile: candidate.mobile,
@@ -152,9 +219,7 @@ export function CVSearchScreen() {
       const columnWidths = Object.keys(exportData[0] || {}).map((key) => {
         const maxLength = Math.max(
           key.length,
-          ...exportData.map(
-            (row) => String(row[key as keyof typeof row] || "").length
-          )
+          ...exportData.map((row: any) => String(row[key] || "").length)
         );
         return { wch: Math.min(maxLength + 2, maxWidth) };
       });
@@ -177,56 +242,61 @@ export function CVSearchScreen() {
   // view/download/edit functions
   const handleDownloadCV = async (candidate: Candidate) => {
     if (!candidate.resume_filename) {
-      toast.error("No resume file found.");
-      return;
-    }
-
-    const fileUrl = `${FILE_BASE_URL}${candidate.resume_filename}`;
-    const toastId = toast.loading("Downloading CV...");
-
-    try {
-      const response = await axios.get(fileUrl, {
-        responseType: "blob",
-      });
-
-      const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
-
-      const link = document.createElement("a");
-      link.href = blobUrl;
-
-      const extension = candidate.resume_filename.split(".").pop();
-      link.setAttribute(
-        "download",
-        `${candidate.name.replace(/\s+/g, "_")}_CV.${extension}`
-      );
-
-      document.body.appendChild(link);
-      link.click();
-
-      link.remove();
-      window.URL.revokeObjectURL(blobUrl);
-
-      toast.dismiss(toastId);
-      toast.success("Download started");
-    } catch (error) {
-      console.error("Download failed:", error);
-      toast.dismiss(toastId);
-      toast.error(
-        "Failed to download file. It might be missing from the server."
-      );
-    }
-  };
-
-  const handleViewCV = (candidate: Candidate) => {
-    if (!candidate.resume_filename) {
       toast.error("No resume file found for this candidate.");
       return;
     }
 
-    const fileUrl = `${FILE_BASE_URL}${candidate.resume_filename}`;
-    setPreviewFileUrl(fileUrl);
-    setPreviewCandidateName(candidate.name);
-    setPreviewOpen(true);
+    const toastId = toast.loading("Starting download...");
+
+    try {
+      // request the "Download" version of the URL
+      const response = await api.get(
+        `/applications/${candidate.id}/resume?download=true`
+      );
+      const signedUrl = response.data.url;
+
+      toast.dismiss(toastId);
+
+      // create a temporary link to trigger the download cleanly
+      const link = document.createElement("a");
+      link.href = signedUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success("Download started");
+    } catch (error) {
+      console.error("Download failed:", error);
+      toast.dismiss(toastId);
+      toast.error("Failed to get download link.");
+    }
+  };
+
+  const handleViewCV = async (candidate: Candidate) => {
+    if (!candidate.resume_filename) {
+      toast.error("No resume file found.");
+      return;
+    }
+
+    const toastId = toast.loading("Loading preview...");
+
+    try {
+      //  get  signed S3 URL
+      const response = await api.get(`/applications/${candidate.id}/resume`);
+      const signedUrl = response.data.url;
+
+      toast.dismiss(toastId);
+
+      //  pass the valid S3 URL to your preview modal
+      // The modal (iframe) will load this URL directly
+      setPreviewFileUrl(signedUrl);
+      setPreviewCandidateName(candidate.name);
+      setPreviewOpen(true);
+    } catch (error) {
+      console.error("View failed:", error);
+      toast.dismiss(toastId);
+      toast.error("Failed to load document preview.");
+    }
   };
 
   const handleEditCandidate = (candidate: Candidate) =>
@@ -253,7 +323,7 @@ export function CVSearchScreen() {
       <FilterSection
         filters={filters}
         setFilters={setFilters}
-        handleSearch={handleSearch}
+        handleSearch={async () => onSearchClick()}
         handleReset={handleReset}
         isSearching={isSearching}
       />
@@ -268,6 +338,47 @@ export function CVSearchScreen() {
         handleExport={handleExport}
         isExporting={isExporting}
       />
+
+      {/* --- PAGINATION CONTROLS --- */}
+      {isSearched && totalRecords > 0 && (
+        <div className="flex justify-center py-4">
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  onClick={() =>
+                    currentPage > 1 && handleSearch(currentPage - 1)
+                  }
+                  className={
+                    currentPage === 1
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
+                  }
+                />
+              </PaginationItem>
+
+              <PaginationItem>
+                <span className="text-m text-muted-foreground px-4">
+                  Page {currentPage} of {totalPages}
+                </span>
+              </PaginationItem>
+
+              <PaginationItem>
+                <PaginationNext
+                  onClick={() =>
+                    currentPage < totalPages && handleSearch(currentPage + 1)
+                  }
+                  className={
+                    currentPage === totalPages
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
+                  }
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
 
       {/* edit dialog */}
       <Dialog
