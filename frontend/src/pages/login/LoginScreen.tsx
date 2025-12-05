@@ -1,12 +1,27 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Button } from "../../components/ui/button";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "../../components/ui/input-otp";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "../../components/ui/input-otp";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../../components/ui/tabs";
 import { Mail, Lock, ShieldCheck, Loader2 } from "lucide-react";
-import { toast } from "sonner@2.0.3";
+import { toast } from "sonner";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 
@@ -19,7 +34,8 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = (location.state as { from?: string } | undefined)?.from || "/search";
+  const from =
+    (location.state as { from?: string } | undefined)?.from || "/search";
 
   const [authMethod, setAuthMethod] = useState<"password" | "otp">("password");
 
@@ -88,7 +104,9 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
     // Simulate sending OTP
     setTimeout(() => {
       // Generate random 6-digit OTP for demo
-      const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+      const generatedOtp = Math.floor(
+        100000 + Math.random() * 900000
+      ).toString();
       console.log("Demo OTP:", generatedOtp); // In production, this would be sent via email
 
       toast.success(`OTP sent to ${otpEmail}`, {
@@ -157,9 +175,18 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs value={authMethod} onValueChange={(value) => setAuthMethod(value as "password" | "otp")} className="w-full">
+            <Tabs
+              value={authMethod}
+              onValueChange={(value) =>
+                setAuthMethod(value as "password" | "otp")
+              }
+              className="w-full"
+            >
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="password" className="flex items-center gap-2">
+                <TabsTrigger
+                  value="password"
+                  className="flex items-center gap-2"
+                >
                   <Lock className="w-4 h-4" />
                   Password
                 </TabsTrigger>
@@ -221,9 +248,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                 </form>
 
                 <div className="text-center pt-4 border-t">
-                  <p className="text-sm text-slate-600">
-                    Demo Credentials:
-                  </p>
+                  <p className="text-sm text-slate-600">Demo Credentials:</p>
                   <div className="mt-2 space-y-1">
                     <p className="text-xs text-slate-500">
                       Admin: admin@example.com / admin123
