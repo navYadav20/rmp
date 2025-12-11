@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -20,22 +20,23 @@ import {
   TabsList,
   TabsTrigger,
 } from "../../components/ui/tabs";
-import { Mail, Lock, ShieldCheck, Loader2 } from "lucide-react";
+import { Mail, Lock, ShieldCheck, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
+import api from "../../api";
 
 interface LoginScreenProps {
-  onLoginSuccess: () => void;
+  onLoginSuccess?: () => void;
 }
 
 export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
-  const { login } = useAuth();
+  const { login, setAuth } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const from =
-    (location.state as { from?: string } | undefined)?.from || "/search";
+    (location.state as { from?: string } | undefined)?.from || "/search-cvs";
 
   const [authMethod, setAuthMethod] = useState<"password" | "otp">("password");
 
@@ -50,6 +51,18 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
   const [otpSent, setOtpSent] = useState(false);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [timer, setTimer] = useState(0);
+
+  // countdown logic
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (timer > 0) {
+      interval = setInterval(() => {
+        setTimer((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [timer]);
 
   const validateEmail = (email: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,7 +70,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
   };
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
-    debugger;
+    // debugger;
     e.preventDefault();
 
     if (!email || !password) {
@@ -72,16 +85,28 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
     setIsLoggingIn(true);
     try {
-      await login(email, password);
+      const loggedInUser = await login(email, password); // call AuthContext login
+
       setIsLoggingIn(false);
-      toast.success(`Welcome back! Logged in as ${user.role}`);
+      toast.success(`Welcome back, ${loggedInUser.name}!`);
+
+      console.log("Login Successful:", loggedInUser);
+      if (onLoginSuccess) onLoginSuccess();
       navigate(from, { replace: true });
     } catch (err: any) {
       setIsLoggingIn(false);
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Login failed. Please try again.";
+
+      console.log("Login Error Object:", err);
+
+      let msg = "Login failed. Please try again.";
+
+      // Check if it's an Axios error with a response from backend
+      if (err.response && err.response.data && err.response.data.message) {
+        msg = err.response.data.message;
+      } else if (err.message) {
+        msg = err.message;
+      }
+
       toast.error(msg);
     }
   };
@@ -101,25 +126,27 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
     setIsSendingOtp(true);
 
-    // Simulate sending OTP
-    setTimeout(() => {
-      // Generate random 6-digit OTP for demo
-      const generatedOtp = Math.floor(
-        100000 + Math.random() * 900000
-      ).toString();
-      console.log("Demo OTP:", generatedOtp); // In production, this would be sent via email
+    try {
+      // call backend to send otp
+      await api.post("/auth/send-otp", { email: otpEmail });
 
       toast.success(`OTP sent to ${otpEmail}`, {
-        description: `Demo OTP: ${generatedOtp} (check console)`,
-        duration: 10000,
+        description: "Please check your inbox (and spam folder).",
+        duration: 5000,
       });
 
       setOtpSent(true);
+      setTimer(60);
+    } catch (err: any) {
+      console.error("Send OTP Error:", err);
+      let msg = "Failed to send OTP.";
+      if (err.response?.data?.message) {
+        msg = err.response.data.message;
+      }
+      toast.error(msg); 
+    } finally {
       setIsSendingOtp(false);
-
-      // Store OTP in session storage for demo verification
-      sessionStorage.setItem("demoOtp", generatedOtp);
-    }, 1500);
+    }
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
@@ -132,28 +159,60 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
     setIsVerifyingOtp(true);
 
-    // Simulate OTP verification
-    setTimeout(() => {
-      const storedOtp = sessionStorage.getItem("demoOtp");
+    try {
+      // call backend to verify otp
+      const response = await api.post("/auth/verify-otp", {
+        email: otpEmail,
+        otp,
+      });
 
-      if (otp === storedOtp) {
-        toast.success("OTP verified successfully!");
-        localStorage.setItem("userEmail", otpEmail);
-        localStorage.setItem("userRole", "recruiter");
-        sessionStorage.removeItem("demoOtp");
-        onLoginSuccess();
-      } else {
-        toast.error("Invalid OTP. Please try again.");
-        setOtp("");
+      const { token, user: userData } = response.data;
+
+      setAuth(userData, token);
+      toast.success(`Welcome back, ${userData.name}!`);
+      
+      // navigate
+      if (onLoginSuccess) onLoginSuccess();
+
+     navigate(from, { replace: true });
+    } catch (err: any) {
+      console.error("Verify OTP Error:", err);
+      let msg = "Invalid OTP. Please try again.";
+      if (err.response?.data?.message) {
+        msg = err.response.data.message;
       }
+      toast.error(msg);
+      setOtp(""); 
+    } finally {
       setIsVerifyingOtp(false);
-    }, 1500);
+    }
   };
 
-  const handleResendOtp = () => {
+  const handleResendOtp = async() => {
+   if (timer > 0) return; 
+
     setOtp("");
-    setOtpSent(false);
-    toast.info("You can now request a new OTP");
+    setIsSendingOtp(true); 
+
+    try {
+      // call backend to send otp
+      await api.post("/auth/send-otp", { email: otpEmail });
+      
+      toast.success("New OTP sent!", {
+        description: "Check your email for the new code.",
+      });
+      
+      setTimer(60); 
+    } catch (err: any) {
+      console.error("Resend OTP Error:", err);
+      let msg = "Failed to resend OTP.";
+      if (err.response?.data?.message) {
+        msg = err.response.data.message;
+      }
+      toast.error(msg);
+    } finally {
+      setIsSendingOtp(false);
+    }
   };
 
   return (
@@ -251,10 +310,10 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                   <p className="text-sm text-slate-600">Demo Credentials:</p>
                   <div className="mt-2 space-y-1">
                     <p className="text-xs text-slate-500">
-                      Admin: admin@example.com / admin123
+                      Admin: admin@axim.com / Admin123@
                     </p>
                     <p className="text-xs text-slate-500">
-                      Recruiter: recruiter@example.com / recruiter123
+                      Recruiter: recruiter@axim.com / Recruiter123@
                     </p>
                   </div>
                 </div>
@@ -348,9 +407,18 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                         variant="ghost"
                         className="w-full"
                         onClick={handleResendOtp}
-                        disabled={isVerifyingOtp}
+                        disabled={isVerifyingOtp|| timer > 0}
                       >
-                        Resend OTP
+                        {isSendingOtp ? (
+                           <Loader2 className="w-3 h-3 mr-2 animate-spin" />
+                        ) : timer > 0 ? (
+                          <span className="text-slate-400">Resend code in {timer}s</span>
+                        ) : (
+                          <>
+                            <RefreshCw className="w-3 h-3 mr-2" />
+                            Resend OTP
+                          </>
+                        )}
                       </Button>
                     </div>
                   </form>

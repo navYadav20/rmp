@@ -74,16 +74,28 @@ export const submitApplication = async (req: Request, res: Response) => {
     // 1 HANDLE APPLICANT (Upsert) - ALWAYS RUNS
 
     // Check if applicant exists by Email OR Phone
-    const checkSql = `SELECT id FROM applicants WHERE email = ? OR contact_no = ? LIMIT 1`;
+    const checkSql = `SELECT id, email, contact_no FROM applicants WHERE email = ? OR contact_no = ?`;
     const [existingRows] = await connection.query<RowDataPacket[]>(checkSql, [
       email,
       contact_no,
     ]);
 
     let applicantId: number;
+    
+    const emailMatch = existingRows.find((row) => row.email === email);
+    const phoneMatch = existingRows.find((row) => row.contact_no === contact_no);
+   
+    if (emailMatch) {
+      // case A: User exists by Email. We will update this profile.
+      applicantId = emailMatch.id;
 
-    if (existingRows.length > 0) {
-      applicantId = existingRows[0].id;
+      // security check- if they are also providing a phone number, ensure it doesn't belong to a different account
+      if (phoneMatch && phoneMatch.id !== applicantId) {
+        await connection.rollback();
+        return res.status(400).json({ 
+          message: "Contact number is already in used for another profile" 
+        });
+      }
 
       const updateSql = `
         UPDATE applicants SET 
@@ -107,7 +119,16 @@ export const submitApplication = async (req: Request, res: Response) => {
         resume_filename,
         applicantId,
       ]);
-    } else {
+    } else if (phoneMatch) {
+      // case B: Email is new, but phone number already exists on a different profile.
+      // we must not overwrite the existing user, return an error.
+      await connection.rollback();
+      return res.status(400).json({ 
+        message: "This contact number is already registered with a different email address. Please use your registered email." 
+      });
+
+    }else {
+      // case C: new applicant create a new profile 
       const insertSql = `
         INSERT INTO applicants (
           name, email, contact_no, skills, experience_years, current_ctc,

@@ -26,8 +26,8 @@ export function useResumeParser(setValue: UseFormSetValue<JobSeekerFormData>) {
       }
       setSelectedFile(file);
       setIsParsing(true);
-      toast.info("Parsing resume for details...");
-
+      const toastId = toast.loading("Parsing resume..."); // Show loading state
+      
       const parseFormData = new FormData();
       parseFormData.append("resume", file);
 
@@ -43,18 +43,34 @@ export function useResumeParser(setValue: UseFormSetValue<JobSeekerFormData>) {
         );
 
         const { name, email, contact } = response.data;
+        let fieldsFound=0;
 
         if (name && name !== "Could not determine name") {
           setValue("name", name);
+          fieldsFound++;
         }
         if (email) {
           setValue("email", email);
+          fieldsFound++;
         }
         if (contact) {
           setValue("mobile", contact);
+          fieldsFound++;
         }
 
-        toast.success("CV uploaded and parsed successfully!");
+       toast.dismiss(toastId); 
+
+        if (fieldsFound > 0) {
+          toast.success("CV uploaded and parsed successfully", {
+            description: "Kindly review the auto-filled details.",
+          });
+        } else {
+          // No data found case
+          toast.warning("CV uploaded, but details could not be parsed", {
+            description: "Please enter your Name, Email, & Mobile manually.",
+            duration: 5000,
+          });
+        }
       } catch (error: any) {
         console.error("Parsing error:", error);
         toast.error(error.response?.data?.message || "Failed to parse resume.");

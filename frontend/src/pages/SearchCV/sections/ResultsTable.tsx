@@ -28,6 +28,7 @@ interface Props {
   setIsImportDialogOpen: (v: boolean) => void;
   handleExport: () => Promise<void>;
   isExporting: boolean;
+  isAdmin: boolean; 
 }
 
 export const ResultsTable: React.FC<Props> = ({
@@ -39,6 +40,7 @@ export const ResultsTable: React.FC<Props> = ({
   setIsImportDialogOpen,
   handleExport,
   isExporting,
+  isAdmin,
 }) => {
   return (
     <Card>
@@ -63,6 +65,7 @@ export const ResultsTable: React.FC<Props> = ({
             >
               <FileUp className="w-4 h-4 mr-2" /> Import
             </Button>
+            {isAdmin && (
             <Button
               variant="outline"
               onClick={handleExport}
@@ -75,6 +78,7 @@ export const ResultsTable: React.FC<Props> = ({
               )}
               Export
             </Button>
+            )}
           </div>
         </div>
       </CardHeader>

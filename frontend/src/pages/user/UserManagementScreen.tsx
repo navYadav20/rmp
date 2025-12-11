@@ -1,7 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
 import {
   Table,
   TableBody,
@@ -11,7 +17,12 @@ import {
   TableRow,
 } from "../../components/ui/table";
 import { Badge } from "../../components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "../../components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,55 +34,130 @@ import {
   AlertDialogTitle,
 } from "../../components/ui/alert-dialog";
 import { AddUserForm } from "./AddUserForm";
-import { EditUserForm } from "./EditUserForm";
-import { toast } from "sonner@2.0.3";
+import { EditUserForm, UserUpdatePayload } from "./EditUserForm";
+import { toast } from "sonner";
 import { UserPlus, Search, Edit, Trash2, Shield, Users } from "lucide-react";
+import api from "../../api";
 
-interface User {
-  id: string;
+export interface User {
+  id: number | string;
   name: string;
   email: string;
   role: string;
-  isActive: boolean;
-  lastLogin: Date | null;
+  status: "Active" | "Inactive";
+  last_login: string | null;
+  isActive?: boolean;
 }
 
 export function UserManagementScreen() {
-  const [users, setUsers] = useState<User[]>([
-    {
-      id: "1",
-      name: "John Doe",
-      email: "john.doe@company.com",
-      role: "admin",
-      isActive: true,
-      lastLogin: new Date("2024-11-07T14:30:00"),
-    },
-    {
-      id: "2",
-      name: "Jane Smith",
-      email: "jane.smith@company.com",
-      role: "recruiter",
-      isActive: true,
-      lastLogin: new Date("2024-11-08T09:15:00"),
-    },
-    {
-      id: "3",
-      name: "Mike Johnson",
-      email: "mike.johnson@company.com",
-      role: "recruiter",
-      isActive: false,
-      lastLogin: new Date("2024-10-15T16:45:00"),
-    },
-  ]);
-
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
 
-  // Filter users based on search term
+  // fetch all users from api
+  const fetchUsers = async () => {
+    setLoading(true);
+    try {
+      const response = await api.get("/users");
+      const mappedUsers = response.data.map((u: any) => ({
+        ...u,
+        isActive: u.status === "Active",
+        lastLogin: u.last_login,
+      }));
+      setUsers(mappedUsers);
+    } catch (error: any) {
+      console.error("Fetch error:", error);
+      if (error.response?.status !== 403) {
+        toast.error("Failed to load users");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  // add new user
+  const handleAddUser = async (userData: User) => {
+    try {
+      const response = await api.post("/users", userData);
+      toast.success("User created successfully");
+
+      const newUser = {
+        ...response.data,
+        isActive: response.data.status === "Active",
+        lastLogin: response.data.last_login,
+      };
+      setUsers((prev) => [newUser, ...prev]);
+      setIsAddDialogOpen(false);
+    } catch (error: any) {
+      console.error("Create error:", error);
+      toast.error(error.response?.data?.message || "Failed to create user");
+    }
+  };
+
+  // update existing user
+  const handleUpdateUser = async (updatedData: UserUpdatePayload) => {
+    if (!selectedUser) return;
+
+    try {
+      const payload = {
+        name: updatedData.name,
+        email: updatedData.email,
+        role: updatedData.role,
+        isActive: updatedData.isActive,
+        newPassword: updatedData.newPassword,
+      };
+
+      await api.put(`/users/${selectedUser.id}`, payload);
+      toast.success("User updated successfully");
+
+      // update local list
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === selectedUser.id
+            ? {
+                ...u,
+                ...payload,
+                status: payload.isActive ? "Active" : "Inactive",
+                isActive: payload.isActive,
+              }
+            : u
+        )
+      );
+      setIsEditDialogOpen(false);
+      setSelectedUser(null);
+    } catch (error: any) {
+      console.error("Update error:", error);
+      toast.error(error.response?.data?.message || "Failed to update user");
+    }
+  };
+
+  // delete user
+  const handleDeleteUser = async () => {
+    if (!userToDelete) return;
+    try {
+      await api.delete(`/users/${userToDelete.id}`);
+      toast.success("User deleted successfully");
+
+      setUsers((prev) => prev.filter((u) => u.id !== userToDelete.id));
+      setIsDeleteDialogOpen(false);
+      setUserToDelete(null);
+    } catch (error: any) {
+      console.error("Delete error:", error);
+      toast.error("Failed to delete user");
+    }
+  };
+
+  // filter users based on search term
   const filteredUsers = users.filter(
     (user) =>
       user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -79,56 +165,38 @@ export function UserManagementScreen() {
       user.role.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Add new user
-  const handleAddUser = (userData: User) => {
-    setUsers([...users, userData]);
-    setIsAddDialogOpen(false);
-  };
+  // format last login date
+  const formatLastLogin = (dateStr: string | null | undefined) => {
+    if (!dateStr) return "Never";
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return "Never";
 
-  // Update existing user
-  const handleUpdateUser = (updatedUser: User) => {
-    setUsers(users.map((user) => (user.id === updatedUser.id ? updatedUser : user)));
-    setIsEditDialogOpen(false);
-    setSelectedUser(null);
-  };
-
-  // Delete user
-  const handleDeleteUser = () => {
-    if (userToDelete) {
-      setUsers(users.filter((user) => user.id !== userToDelete.id));
-      toast.success("User deleted successfully!");
-      setIsDeleteDialogOpen(false);
-      setUserToDelete(null);
-    }
-  };
-
-  // Open edit dialog
-  const openEditDialog = (user: User) => {
-    setSelectedUser(user);
-    setIsEditDialogOpen(true);
-  };
-
-  // Open delete confirmation dialog
-  const openDeleteDialog = (user: User) => {
-    setUserToDelete(user);
-    setIsDeleteDialogOpen(true);
-  };
-
-  // Format last login date
-  const formatLastLogin = (date: Date | null) => {
-    if (!date) return "Never";
     const now = new Date();
-    const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
-    
+    const diffInHours = Math.floor(
+      (now.getTime() - date.getTime()) / (1000 * 60 * 60)
+    );
+
     if (diffInHours < 1) return "Just now";
     if (diffInHours < 24) return `${diffInHours} hours ago`;
     if (diffInHours < 48) return "Yesterday";
-    
+
     return date.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
     });
+  };
+
+  // open edit dialog
+  const openEditDialog = (user: User) => {
+    setSelectedUser(user);
+    setIsEditDialogOpen(true);
+  };
+
+  // open delete confirmation dialog
+  const openDeleteDialog = (user: User) => {
+    setUserToDelete(user);
+    setIsDeleteDialogOpen(true);
   };
 
   return (
@@ -181,7 +249,10 @@ export function UserManagementScreen() {
               <TableBody>
                 {filteredUsers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-slate-500">
+                    <TableCell
+                      colSpan={6}
+                      className="text-center py-8 text-slate-500"
+                    >
                       No users found
                     </TableCell>
                   </TableRow>
@@ -192,11 +263,16 @@ export function UserManagementScreen() {
                       <TableCell>{user.email}</TableCell>
                       <TableCell>
                         <Badge
-                          variant={user.role === "admin" ? "default" : "secondary"}
+                          variant={
+                            user.role === "Admin" ? "default" : "secondary"
+                          }
                           className="gap-1"
                         >
-                          {user.role === "admin" && <Shield className="w-3 h-3" />}
-                          {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                          {user.role === "Admin" && (
+                            <Shield className="w-3 h-3" />
+                          )}
+                          {user.role.charAt(0).toUpperCase() +
+                            user.role.slice(1)}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -212,7 +288,7 @@ export function UserManagementScreen() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-slate-600">
-                        {formatLastLogin(user.lastLogin)}
+                        {formatLastLogin(user.last_login)}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
@@ -246,12 +322,8 @@ export function UserManagementScreen() {
               Showing {filteredUsers.length} of {users.length} users
             </span>
             <div className="flex gap-4">
-              <span>
-                Active: {users.filter((u) => u.isActive).length}
-              </span>
-              <span>
-                Inactive: {users.filter((u) => !u.isActive).length}
-              </span>
+              <span>Active: {users.filter((u) => u.isActive).length}</span>
+              <span>Inactive: {users.filter((u) => !u.isActive).length}</span>
             </div>
           </div>
         </CardContent>
@@ -296,13 +368,17 @@ export function UserManagementScreen() {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+      <AlertDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the user <strong>{userToDelete?.name}</strong> (
-              {userToDelete?.email}). This action cannot be undone.
+              This will permanently delete the user{" "}
+              <strong>{userToDelete?.name}</strong> ({userToDelete?.email}).
+              This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

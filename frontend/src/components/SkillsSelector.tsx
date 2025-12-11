@@ -34,6 +34,10 @@ export function SkillsSelector({ value = [], onChange }: SkillsSelectorProps) {
   // Debounce logic to prevent calling API on every keystroke
   React.useEffect(() => {
     const timer = setTimeout(() => {
+      if (inputValue.trim() === "") {
+        setOptions([]);
+        return; 
+      }
       fetchSkills(inputValue);
     }, 300); // Wait 300ms after typing stops
 
@@ -121,40 +125,43 @@ export function SkillsSelector({ value = [], onChange }: SkillsSelectorProps) {
               value={inputValue}
               onValueChange={setInputValue}
             />
-            <CommandList>
+            <CommandList className={cn((!loading && options.length === 0 && inputValue.trim() === "") ? "hidden" : "")}>
               {loading ? (
                 <div className="flex items-center justify-center p-4">
                   <Loader2 className="h-4 w-4 animate-spin" />
                 </div>
               ) : (
                 <>
-                  {options.length === 0 && (
-                    <CommandEmpty>No skills found.</CommandEmpty>
+                  {options.length === 0 && inputValue.trim() !== "" && (
+                     <CommandEmpty>No skills found.</CommandEmpty>
                   )}
-                  <CommandGroup heading="Suggestions">
-                    {options.map((skill) => (
-                      <CommandItem
-                        key={skill.id}
-                        value={skill.name}
-                        onSelect={() => handleSelect(skill.name)}
-                      >
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            value.includes(skill.name)
-                              ? "opacity-100"
-                              : "opacity-0"
-                          )}
-                        />
-                        <div className="flex flex-col">
-                          <span>{skill.name}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {skill.category}
-                          </span>
-                        </div>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
+                  {options.length > 0 && (
+                    <CommandGroup>
+                      {options.map((skill) => (
+                        <CommandItem
+                          key={skill.id}
+                          value={skill.name}
+                          onSelect={() => handleSelect(skill.name)}
+                          className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
+                        >
+                          {/* <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              value.includes(skill.name)
+                                ? "opacity-100"
+                                : "opacity-0"
+                            )}
+                          /> */}
+                          <div className="flex flex-col">
+                            <span>{skill.name}</span>
+                            {/* <span className="text-xs text-muted-foreground">
+                              {skill.category}
+                            </span> */}
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  )}
                 </>
               )}
             </CommandList>

@@ -1,19 +1,35 @@
-import { useForm } from "react-hook-form@7.55.0";
+import { useForm } from "react-hook-form";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
 import { Switch } from "../../components/ui/switch";
-import { toast } from "sonner@2.0.3";
+import { toast } from "sonner";
 import { Save, Mail, Lock, User } from "lucide-react";
 
 interface UserData {
-  id: string;
+  id: number | string;
+  name: string;
+  email: string;
+  role: string;
+  status: "Active" | "Inactive";
+  last_login: string | null;
+  isActive?: boolean;
+}
+
+export interface UserUpdatePayload {
+  id: string | number;
   name: string;
   email: string;
   role: string;
   isActive: boolean;
-  lastLogin: Date | null;
+  newPassword?: string; // optional field
 }
 
 interface EditUserFormData {
@@ -27,7 +43,7 @@ interface EditUserFormData {
 
 interface EditUserFormProps {
   user: UserData;
-  onSave: (updatedUser: UserData) => void;
+  onSave: (updatedUser: UserUpdatePayload) => void;
   onCancel: () => void;
 }
 
@@ -43,7 +59,7 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
       name: user.name,
       email: user.email,
       role: user.role,
-      isActive: user.isActive,
+      isActive: user.isActive ?? user.status === "Active",
       newPassword: "",
       confirmPassword: "",
     },
@@ -67,21 +83,17 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
       }
     }
 
-    // Create updated user object
-    const updatedUser: UserData = {
-      ...user,
+    // payload for parent component
+    const updatedData: UserUpdatePayload = {
+      id: user.id,
       name: data.name,
       email: data.email,
       role: data.role,
       isActive: data.isActive,
+      newPassword: data.newPassword,
     };
 
-    onSave(updatedUser);
-    toast.success(
-      data.newPassword
-        ? "User details and password updated successfully!"
-        : "User details updated successfully!"
-    );
+    onSave(updatedData);
   };
 
   return (
@@ -111,7 +123,7 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
           <Input
             id="edit-email"
             type="email"
-            placeholder="user@example.com"
+            placeholder="user@axim.com"
             className={`pl-10 ${errors.email ? "border-red-500" : ""}`}
             {...register("email", {
               required: "Email is required",
@@ -130,7 +142,7 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
       {/* Password Change Section */}
       <div className="space-y-4 pt-4 border-t">
         <h4 className="text-slate-900">Change Password (Optional)</h4>
-        
+
         {/* New Password */}
         <div className="space-y-2">
           <Label htmlFor="edit-new-password">New Password</Label>
@@ -164,15 +176,21 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
                 id="edit-confirm-password"
                 type="password"
                 placeholder="Re-enter new password"
-                className={`pl-10 ${errors.confirmPassword ? "border-red-500" : ""}`}
+                className={`pl-10 ${
+                  errors.confirmPassword ? "border-red-500" : ""
+                }`}
                 {...register("confirmPassword", {
                   validate: (value) =>
-                    !newPassword || value === newPassword || "Passwords do not match",
+                    !newPassword ||
+                    value === newPassword ||
+                    "Passwords do not match",
                 })}
               />
             </div>
             {errors.confirmPassword && (
-              <p className="text-red-500 text-sm">{errors.confirmPassword.message}</p>
+              <p className="text-red-500 text-sm">
+                {errors.confirmPassword.message}
+              </p>
             )}
           </div>
         )}
@@ -183,14 +201,14 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
         <Label htmlFor="edit-role">Role *</Label>
         <Select
           value={role}
-          onValueChange={(value) => setValue("role", value)}
+          onValueChange={(value: string) => setValue("role", value)}
         >
           <SelectTrigger id="edit-role">
             <SelectValue placeholder="Select role" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="recruiter">Recruiter</SelectItem>
-            <SelectItem value="admin">Admin</SelectItem>
+            <SelectItem value="Recruiter">Recruiter</SelectItem>
+            <SelectItem value="Admin">Admin</SelectItem>
           </SelectContent>
         </Select>
         <input
@@ -215,7 +233,7 @@ export function EditUserForm({ user, onSave, onCancel }: EditUserFormProps) {
         <Switch
           id="edit-is-active"
           checked={isActive}
-          onCheckedChange={(checked) => setValue("isActive", checked)}
+          onCheckedChange={(checked: boolean) => setValue("isActive", checked)}
         />
       </div>
 

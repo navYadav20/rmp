@@ -2,17 +2,17 @@ import pool from "../config/db";
 import { RowDataPacket } from "mysql2";
 
 export const searchSkillsInDb = async (query: string) => {
-  if (!query) {
-    const sql = `
-      SELECT id, name, category, synonyms 
-      FROM skills 
-      WHERE is_active = 1 
-      ORDER BY popularity DESC, name ASC 
-      LIMIT 5
-    `;
-    const [rows] = await pool.query<RowDataPacket[]>(sql);
-    return rows;
-  }
+  // if (!query) {
+  //   const sql = `
+  //     SELECT id, name, category, synonyms 
+  //     FROM skills 
+  //     WHERE is_active = 1 
+  //     ORDER BY popularity DESC, name ASC 
+  //     LIMIT 5
+  //   `;
+  //   const [rows] = await pool.query<RowDataPacket[]>(sql);
+  //   return rows;
+  // }
 
   const sql = `
     SELECT id, name, category, synonyms 
@@ -26,7 +26,7 @@ export const searchSkillsInDb = async (query: string) => {
         ELSE 3                   -- Synonyms/contains match last
       END,
       popularity DESC
-    LIMIT 50
+    LIMIT 7
   `;
 
   const searchPattern = `%${query}%`;

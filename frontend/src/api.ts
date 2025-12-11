@@ -8,4 +8,21 @@ const api = axios.create({
   baseURL: API_URL,
 });
 
+api.interceptors.request.use(
+  (config) => {
+    //  Check local storage for the token
+    const token = localStorage.getItem("auth_token");
+    
+    //  If token exists, attach it to the Authorization header
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
 export default api;

@@ -61,7 +61,21 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
     }
   };
 
-  //   filtering logic
+  // check if job is active or not
+  const isJobActive = (job: Job) => {
+    // if dates are missing treat as inactive 
+    if (!job.publish_date || !job.expiry_date) return false;
+
+    const now = new Date();
+    // Reset time to start of day for accurate comparison if needed, 
+    // or keep precise time comparison. Here we do simple date comparison.
+    const publishDate = new Date(job.publish_date);
+    const expiryDate = new Date(job.expiry_date);
+
+    return now >= publishDate && now <= expiryDate;
+  };
+
+  // filtering logic
   const filteredJobs = jobs.filter((job) => {
     const matchesSearch =
       !searchTerm ||
@@ -207,6 +221,15 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
                         ) : (
                           <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-medium">
                             Draft
+                          </span>
+                        )}
+                        {isJobActive(job) ? (
+                          <span className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">
+                            Active
+                          </span>
+                        ) : (
+                          <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-medium">
+                            Inactive
                           </span>
                         )}
                       </div>

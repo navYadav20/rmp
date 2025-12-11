@@ -4,8 +4,10 @@ import cors from "cors";
 import applicantRoutes from "./routes/applicant.routes";
 import skillRoutes from "./routes/skill.routes";
 import jobRoutes from "./routes/job.routes";
+import authRoutes from "./routes/auth.routes";
 import path from "path";
-
+import userRoutes from "./routes/user.routes";
+import {startCronJobs} from "./services/cron.service";
 dotenv.config();
 
 const app: Express = express();
@@ -17,11 +19,15 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 
+// start the Cron Job
+startCronJobs();
+
 // api routes
 app.use("/api/v1/applications", applicantRoutes);
 app.use("/api/v1/skills", skillRoutes);
 app.use("/api/v1/jobs", jobRoutes);
-
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/users", userRoutes);
 // health check route
 app.get("/", (req: Request, res: Response) => {
   res.send("Job Application Portal API is running!");

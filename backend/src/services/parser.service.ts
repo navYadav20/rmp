@@ -33,6 +33,14 @@ async function extractText(file: MulterFile): Promise<string> {
   }
 }
 
+function isValidName(line: string): boolean {
+  const cleanLine = line.trim();
+  if (cleanLine.length < 2 || cleanLine.length > 50) return false;
+  const nameRegex = /^[a-zA-Z\s.-]+$/;
+  
+  return nameRegex.test(cleanLine);
+}
+
 export async function parseResumeText(file: any) {
   const text = await extractText(file);
 
@@ -51,28 +59,37 @@ export async function parseResumeText(file: any) {
     .filter((line) => line.length > 0);
 
   if (lines.length > 0) {
-    _name = lines[0];
+    for (let i = 0; i < Math.min(lines.length, 10); i++) {
+        if (isValidName(lines[i])) {
+            _name = lines[i];
+            break;
+        }
+    }
 
     if (emailMatch && emailMatch[0]) {
       const emailIndexInText = text.indexOf(emailMatch[0]);
-      if (emailIndexInText > 5) {
+      if (emailIndexInText > 0) {
         const textBeforeEmail = text.substring(0, emailIndexInText).trim();
         const linesBefore = textBeforeEmail
-          .split(/\r?\n/)
-          .filter((l) => l.trim().length > 0);
+          .split(/\r?\n/).map(l => l.trim())
+          .filter((l) => l.length > 0);
         if (linesBefore.length > 0) {
-          const potentialName = linesBefore[linesBefore.length - 1].trim();
-          if (potentialName.length > 2 && potentialName.length < 30) {
-            _name = potentialName;
+         for (let i = linesBefore.length - 1; i >= 0; i--) {
+            const potentialName = linesBefore[i];
+            
+            if (isValidName(potentialName)) {
+              _name = potentialName;
+              break; 
+            }
           }
         }
       }
     }
   }
 
-  if (_name.length > 50) {
-    _name = "Name too long to determine";
-  }
+  // if (_name.length > 50) {
+  //   _name = "Name too long to determine";
+  // }
 
   return {
     name: _name,

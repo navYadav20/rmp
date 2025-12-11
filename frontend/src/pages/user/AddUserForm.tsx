@@ -1,10 +1,16 @@
-import { useForm } from "react-hook-form@7.55.0";
+import { useForm } from "react-hook-form";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
 import { Switch } from "../../components/ui/switch";
-import { toast } from "sonner@2.0.3";
+import { toast } from "sonner";
 import { UserPlus, Mail, Lock, User } from "lucide-react";
 
 interface AddUserFormData {
@@ -17,14 +23,7 @@ interface AddUserFormData {
 }
 
 interface AddUserFormProps {
-  onSave: (userData: {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-    isActive: boolean;
-    lastLogin: Date | null;
-  }) => void;
+  onSave: (userData: any) => void;
   onCancel: () => void;
 }
 
@@ -38,7 +37,7 @@ export function AddUserForm({ onSave, onCancel }: AddUserFormProps) {
   } = useForm<AddUserFormData>({
     defaultValues: {
       isActive: true,
-      role: "recruiter",
+      role: "Recruiter",
     },
   });
 
@@ -47,30 +46,23 @@ export function AddUserForm({ onSave, onCancel }: AddUserFormProps) {
   const password = watch("password");
 
   const onSubmit = (data: AddUserFormData) => {
-    // Validate password match
     if (data.password !== data.confirmPassword) {
       toast.error("Passwords do not match");
       return;
     }
-
-    // Validate password strength
     if (data.password.length < 8) {
       toast.error("Password must be at least 8 characters long");
       return;
     }
-
-    // Create new user object
     const newUser = {
-      id: crypto.randomUUID(),
       name: data.name,
       email: data.email,
+      password: data.password,
       role: data.role,
       isActive: data.isActive,
-      lastLogin: null,
     };
 
     onSave(newUser);
-    toast.success("User created successfully!");
   };
 
   return (
@@ -100,7 +92,7 @@ export function AddUserForm({ onSave, onCancel }: AddUserFormProps) {
           <Input
             id="add-email"
             type="email"
-            placeholder="user@example.com"
+            placeholder="user@axim.com"
             className={`pl-10 ${errors.email ? "border-red-500" : ""}`}
             {...register("email", {
               required: "Email is required",
@@ -149,7 +141,9 @@ export function AddUserForm({ onSave, onCancel }: AddUserFormProps) {
             id="add-confirm-password"
             type="password"
             placeholder="Re-enter password"
-            className={`pl-10 ${errors.confirmPassword ? "border-red-500" : ""}`}
+            className={`pl-10 ${
+              errors.confirmPassword ? "border-red-500" : ""
+            }`}
             {...register("confirmPassword", {
               required: "Please confirm your password",
               validate: (value) =>
@@ -158,7 +152,9 @@ export function AddUserForm({ onSave, onCancel }: AddUserFormProps) {
           />
         </div>
         {errors.confirmPassword && (
-          <p className="text-red-500 text-sm">{errors.confirmPassword.message}</p>
+          <p className="text-red-500 text-sm">
+            {errors.confirmPassword.message}
+          </p>
         )}
       </div>
 
@@ -167,14 +163,14 @@ export function AddUserForm({ onSave, onCancel }: AddUserFormProps) {
         <Label htmlFor="add-role">Role *</Label>
         <Select
           value={role}
-          onValueChange={(value) => setValue("role", value)}
+          onValueChange={(value: string) => setValue("role", value)}
         >
           <SelectTrigger id="add-role">
             <SelectValue placeholder="Select role" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="recruiter">Recruiter</SelectItem>
-            <SelectItem value="admin">Admin</SelectItem>
+            <SelectItem value="Recruiter">Recruiter</SelectItem>
+            <SelectItem value="Admin">Admin</SelectItem>
           </SelectContent>
         </Select>
         <input
@@ -199,7 +195,7 @@ export function AddUserForm({ onSave, onCancel }: AddUserFormProps) {
         <Switch
           id="add-is-active"
           checked={isActive}
-          onCheckedChange={(checked) => setValue("isActive", checked)}
+          onCheckedChange={(checked: boolean) => setValue("isActive", checked)}
         />
       </div>
 

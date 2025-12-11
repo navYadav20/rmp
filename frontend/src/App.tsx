@@ -1,5 +1,5 @@
 import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { LoginScreen as LoginPage } from "./pages/login/LoginScreen";
@@ -11,16 +11,29 @@ import NotFound from "./pages/NotFound.jsx";
 import AppLayout from "./components/AppLayout.js";
 import { Toaster } from "./components/ui/sonner";
 
+// admin route guard
+const AdminRoute = () => {
+  const { user } = useAuth();
+
+  // check if role is admin
+  if (user?.role?.toLowerCase() !== "admin") {
+    return <Navigate to="/search-cvs" replace />;
+  }
+
+  return <Outlet />;
+};
+
 const App = () => {
   const { isAuthenticated, loading } = useAuth();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
-  }
+  // disable loading to show the error messages 
+  // if (loading) {
+  //   return (
+  //     <div className="min-h-screen flex items-center justify-center">
+  //       <p>Loading...</p>
+  //     </div>
+  //   );
+  // }
 
   return (
     <>
@@ -58,7 +71,12 @@ const App = () => {
             <Route path="/search-cvs" element={<CVSearchScreen />} />
             <Route path="/submit-application" element={<JobSeekerForm />} />
             <Route path="/job-posting" element={<Jobs />} />
-            <Route path="/user-management" element={<UserManagementScreen />} />
+            <Route element={<AdminRoute />}>
+              <Route
+                path="/user-management"
+                element={<UserManagementScreen />}
+              />
+            </Route>
           </Route>
         </Route>
 

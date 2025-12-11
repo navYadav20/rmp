@@ -34,6 +34,7 @@ import {
   PaginationPrevious,
   PaginationEllipsis,
 } from "../../components/ui/pagination";
+import { useAuth } from "../../auth/AuthContext";
 
 // initial filters
 const initialFilters: Filters = {
@@ -49,6 +50,8 @@ const initialFilters: Filters = {
 };
 
 export function CVSearchScreen() {
+  const { user } = useAuth();
+  const isAdmin = user?.role?.toLowerCase() === "admin";
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [searchResults, setSearchResults] = useState<Candidate[]>([]);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -306,7 +309,7 @@ export function CVSearchScreen() {
       prev.map((c) => (c.id === updatedCandidate.id ? updatedCandidate : c))
     );
     setEditingCandidate(null);
-    toast.success("Candidate updated locally (demo)");
+    // toast.success("Candidate updated locally (demo)");
   };
   const handleCancelEdit = () => setEditingCandidate(null);
 
@@ -337,6 +340,7 @@ export function CVSearchScreen() {
         setIsImportDialogOpen={setIsImportDialogOpen}
         handleExport={handleExport}
         isExporting={isExporting}
+        isAdmin={isAdmin}
       />
 
       {/* --- PAGINATION CONTROLS --- */}

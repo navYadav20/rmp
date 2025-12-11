@@ -77,7 +77,7 @@ export function JobSeekerForm() {
     const formData = new FormData();
 
     if (jobId) {
-      formData.append("jobId", jobId);
+      formData.append("job_id", jobId);
     }
     formData.append("email", data.email);
 
@@ -150,14 +150,14 @@ export function JobSeekerForm() {
             {jobError}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        {/* <CardContent>
           <button
             className="btn btn-outline"
             onClick={() => (window.location.href = "/")}
           >
             Back to Home
           </button>
-        </CardContent>
+        </CardContent> */}
       </Card>
     );
   }

@@ -7,16 +7,17 @@ import {
   deleteJob,
   getJobById,
 } from "../controllers/job.controller";
+import { authenticateToken } from "../middleware/auth.middleware";
 
 const router = Router();
 
 // GET /api/v1/jobs/:id/check pubilic route
 router.get("/:id/check", getJobForApplication);
 
-router.post("/", createJob);
-router.get("/", getAllJobs);
-router.get("/:id", getJobById); // read one
-router.put("/:id", updateJob);
-router.delete("/:id", deleteJob);
+router.post("/", authenticateToken,createJob);
+router.get("/", authenticateToken,getAllJobs);
+router.get("/:id", authenticateToken,getJobById); 
+router.put("/:id", authenticateToken,updateJob);
+router.delete("/:id", authenticateToken,deleteJob);
 
 export default router;
