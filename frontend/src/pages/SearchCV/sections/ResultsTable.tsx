@@ -28,7 +28,7 @@ interface Props {
   setIsImportDialogOpen: (v: boolean) => void;
   handleExport: () => Promise<void>;
   isExporting: boolean;
-  isAdmin: boolean; 
+  isAdmin: boolean;
 }
 
 export const ResultsTable: React.FC<Props> = ({
@@ -66,18 +66,18 @@ export const ResultsTable: React.FC<Props> = ({
               <FileUp className="w-4 h-4 mr-2" /> Import
             </Button>
             {isAdmin && (
-            <Button
-              variant="outline"
-              onClick={handleExport}
-              disabled={isExporting}
-            >
-              {isExporting ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <FileDown className="w-4 h-4 mr-2" />
-              )}
-              Export
-            </Button>
+              <Button
+                variant="outline"
+                onClick={handleExport}
+                disabled={isExporting}
+              >
+                {isExporting ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <FileDown className="w-4 h-4 mr-2" />
+                )}
+                Export
+              </Button>
             )}
           </div>
         </div>
@@ -107,9 +107,9 @@ export const ResultsTable: React.FC<Props> = ({
                     <TableHead>Experience</TableHead>
                     <TableHead>Notice Period</TableHead>
                     <TableHead>Current CTC</TableHead>
-                    <TableHead>Expected CTC</TableHead>
-                    <TableHead>Contract Role</TableHead>
-                    <TableHead>CV Upload Date</TableHead>
+                    {/* <TableHead>Expected CTC</TableHead>
+                    <TableHead>Contract Role</TableHead> */}
+                    <TableHead>CV Update Date</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>

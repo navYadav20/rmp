@@ -53,18 +53,20 @@ export const TableRowItem: React.FC<Props> = ({
         </div>
       </TableCell>
       <TableCell>{candidate.location}</TableCell>
-      <TableCell>{formatExperience(candidate.totalExperience)}</TableCell>
+      <TableCell>
+        {formatExperience(candidate.totalExperience, candidate.cvUploadDate)}
+      </TableCell>
       <TableCell>
         <Badge variant="outline">
           {formatNoticePeriod(candidate.noticePeriod)}
         </Badge>
       </TableCell>
-      <TableCell>
+      {/* <TableCell>
         {parseInt(candidate.currentCTC || "0").toLocaleString()}
       </TableCell>
       <TableCell>
         {parseInt(candidate.expectedCTC || "0").toLocaleString()}
-      </TableCell>
+      </TableCell> */}
       <TableCell>
         <Badge
           variant={candidate.contractRole === "yes" ? "default" : "secondary"}

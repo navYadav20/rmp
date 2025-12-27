@@ -26,7 +26,7 @@ const AdminRoute = () => {
 const App = () => {
   const { isAuthenticated, loading } = useAuth();
 
-  // disable loading to show the error messages 
+  // disable loading to show the error messages
   // if (loading) {
   //   return (
   //     <div className="min-h-screen flex items-center justify-center">
@@ -39,7 +39,7 @@ const App = () => {
     <>
       <Routes>
         {/* public route for candidates */}
-        <Route path="/apply" element={<JobSeekerForm />} />
+        <Route path="/submit-job" element={<JobSeekerForm />} />
 
         {/* Root redirect */}
         <Route
@@ -84,7 +84,7 @@ const App = () => {
         <Route path="*" element={<NotFound />} />
       </Routes>
 
-      <Toaster />
+      <Toaster position="top-center" richColors />
     </>
   );
 };

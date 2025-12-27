@@ -1,3 +1,4 @@
+// frontend/src/pages/jobs/JobDetails.tsx
 import React, { useState } from "react";
 import {
   X,
@@ -14,26 +15,27 @@ import {
   ExternalLink,
   HandCoins,
 } from "lucide-react";
-import { Job } from "./types";
+import { Job, isJobActive } from "./types";
 import { toast } from "sonner";
 interface JobDetailsProps {
   job: Job;
   onClose: () => void;
   onEdit: (job: Job) => void;
 }
+import DOMPurify from "dompurify";
+import { useCopyJobLink } from "./hook/CopyJobLink";
 
 //       {/* internal application link tobe removed */}
 export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
-  const [copied, setCopied] = useState(false);
-  const copyLink = () => {
-    const origin = window.location.origin;
-    const url = `${origin}/apply?jobid=${job.id}`;
+  const { copyLink, copiedId } = useCopyJobLink();
 
-    navigator.clipboard.writeText(url);
-    setCopied(true);
-    toast.success("Application link copied to clipboard");
-    setTimeout(() => setCopied(false), 2000);
-  };
+  // Helper to safely render HTML content
+  const SafeHTML = ({ content }: { content: string }) => (
+    <div
+      className="text-gray-700 whitespace-pre-wrap prose prose-sm max-w-none"
+      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }}
+    />
+  );
 
   return (
     <div className="space-y-6">
@@ -41,7 +43,7 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2">
-            <h1>{job.title}</h1>
+            <h1 className="text-lg font-semibold">{job.title}</h1>
             {job.job_code && (
               <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded">
                 {job.job_code}
@@ -54,6 +56,15 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
             ) : (
               <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded">
                 Draft
+              </span>
+            )}
+            {isJobActive(job) ? (
+              <span className="px-3 py-1 bg-green-100 text-green-700 rounded">
+                Active
+              </span>
+            ) : (
+              <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded">
+                Inactive
               </span>
             )}
           </div>
@@ -90,7 +101,7 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
             <p>
               {job.location_city}
               {job.location_state && `, ${job.location_state}`}
-              {job.is_remote_allowed && (
+              {!!job.is_remote_allowed && (
                 <span className="block text-sm text-indigo-600 mt-1">
                   Remote OK
                 </span>
@@ -152,15 +163,15 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
       {/* Description */}
       {job.description && (
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-3">Job Description</h2>
-          <p className="text-gray-700 whitespace-pre-wrap">{job.description}</p>
+          <h2 className="text-lg font-semibold mb-3">Job Description</h2>
+          <SafeHTML content={job.description} />
         </div>
       )}
 
       {/* Skills */}
       {job.skills && job.skills.length > 0 && (
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-3">Required Skills</h2>
+          <h2 className="text-lg font-semibold mb-3">Required Skills</h2>
           <div className="flex flex-wrap gap-2">
             {job.skills.map((skill, index) => (
               <span
@@ -177,35 +188,31 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
       {/* Responsibilities */}
       {job.responsibilities && (
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-3">Responsibilities</h2>
-          <p className="text-gray-700 whitespace-pre-wrap">
-            {job.responsibilities}
-          </p>
+          <h2 className="text-lg font-semibold mb-3">Responsibilities</h2>
+          <SafeHTML content={job.responsibilities} />
         </div>
       )}
 
       {/* Qualifications */}
       {job.qualifications && (
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-3">Qualifications</h2>
-          <p className="text-gray-700 whitespace-pre-wrap">
-            {job.qualifications}
-          </p>
+          <h2 className="text-lg font-semibold mb-3">Qualifications</h2>
+          <SafeHTML content={job.qualifications} />
         </div>
       )}
 
       {/* Perks */}
       {job.perks && (
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-3">Perks & Benefits</h2>
-          <p className="text-gray-700 whitespace-pre-wrap">{job.perks}</p>
+          <h2 className="text-lg font-semibold mb-3">Perks & Benefits</h2>
+          <SafeHTML content={job.perks} />
         </div>
       )}
 
       {/* Tags */}
       {job.tags && job.tags.length > 0 && (
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-3">Tags</h2>
+          <h2 className="text-lg font-semibold mb-3">Tags</h2>
           <div className="flex flex-wrap gap-2">
             {job.tags.map((tag, index) => (
               <span
@@ -221,21 +228,22 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
 
       {/* Contact & Apply */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <h2 className="mb-4">How to Apply</h2>
+        <h2 className="text-lg font-semibold mb-3">How to Apply</h2>
         <div className="space-y-3">
-          {job.apply_link && (
+          {isJobActive(job) && Boolean(job.is_published) && (
             <div className="flex items-center gap-2 text-gray-700">
               <LinkIcon className="w-5 h-5 text-gray-400" />
               <a
-                href={job.apply_link}
+                href={`/submit-job?jobid=${job.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-indigo-600 hover:text-indigo-700 hover:underline"
               >
-                {job.apply_link}
+                Apply
               </a>
             </div>
           )}
+
           {job.contact_email && (
             <div className="flex items-center gap-2 text-gray-700">
               <Mail className="w-5 h-5 text-gray-400" />
@@ -261,56 +269,60 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
         </div>
       </div>
 
-      {/* Internal Application Link tobe remove */}
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <h2 className="mb-3 text-indigo-900">Share this Job</h2>
-        <div className="flex flex-col sm:flex-row gap-4 items-end sm:items-center justify-between">
-          <div className="w-full">
-            <p className="text-sm text-indigo-700 mb-2">
-              Send this link to candidates to have them apply directly for this
-              role:
-            </p>
-            <div className="flex items-center gap-2 bg-white border border-indigo-200 rounded-md px-3 py-2 w-full">
-              <code className="text-sm text-gray-600 truncate flex-1">
-                {`${window.location.origin}/apply?jobid=${job.id}`}
+      {/* Share this Job */}
+      {isJobActive(job) && Boolean(job.is_published) && (
+        <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <h2 className="text-lg font-semibold mb-3">Share this Job</h2>
+
+          <p className="text-sm text-indigo-700 mb-2">
+            Send this link to candidates to have them apply directly for this
+            role:
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex items-center bg-white border border-indigo-200 rounded-md px-3 h-9 flex-1 min-w-0">
+              <code className="text-sm text-gray-600 truncate w-full">
+                {`${window.location.origin}/submit-job?jobid=${job.id}`}
               </code>
             </div>
-          </div>
-          <div className="flex gap-2 shrink-0">
-            <button
-              onClick={copyLink}
-              className="flex items-center gap-2 px-4 py-2 bg-white border border-indigo-200 text-indigo-700 rounded-lg hover:bg-indigo-50 transition-colors"
-            >
-              {copied ? (
-                <Check className="w-4 h-4" />
-              ) : (
-                <Copy className="w-4 h-4" />
-              )}
-              {copied ? "Copied" : "Copy Link"}
-            </button>
-            <a
-              href={`/apply?jobid=${job.id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-            >
-              <ExternalLink className="w-4 h-4" />
-              Open
-            </a>
+            <div className="flex gap-2 shrink-0">
+              <button
+                onClick={() => copyLink(job.id!)}
+                className="flex items-center justify-center gap-2 px-3 h-9 bg-white border border-indigo-200 text-indigo-700 rounded-md hover:bg-indigo-50 transition-colors text-sm font-medium whitespace-nowrap"
+                title="Copy Job Link"
+              >
+                {copiedId === job.id ? (
+                  <Check className="w-4 h-4" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+                {copiedId === job.id ? "Copied" : "Copy Link"}
+              </button>
+              <a
+                href={`/submit-job?jobid=${job.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-center gap-2 px-3 h-9 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors text-sm font-medium whitespace-nowrap"
+              >
+                <ExternalLink className="w-4 h-4" />
+                Open
+              </a>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Publishing Info */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <h2 className="mb-4">Publishing Information</h2>
+        <h2 className="text-lg font-semibold mb-3">Publishing Information</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           {job.publish_date && (
             <div>
               <span className="text-gray-600">Published on:</span>
               <div className="flex items-center gap-2 mt-1">
                 <Calendar className="w-4 h-4 text-gray-400" />
-                <span>{new Date(job.publish_date).toLocaleDateString()}</span>
+                <span>
+                  {new Date(job.publish_date).toLocaleDateString("en-GB")}
+                </span>
               </div>
             </div>
           )}
@@ -319,7 +331,9 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
               <span className="text-gray-600">Expires on:</span>
               <div className="flex items-center gap-2 mt-1">
                 <Calendar className="w-4 h-4 text-gray-400" />
-                <span>{new Date(job.expiry_date).toLocaleDateString()}</span>
+                <span>
+                  {new Date(job.expiry_date).toLocaleDateString("en-GB")}
+                </span>
               </div>
             </div>
           )}
@@ -332,9 +346,12 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
           {job.updated_at && (
             <div>
               <span className="text-gray-600">Last updated:</span>
-              <p className="mt-1">
-                {new Date(job.updated_at).toLocaleDateString()}
-              </p>
+              <div className="flex items-center gap-2 mt-1">
+                <Calendar className="w-4 h-4 text-gray-400" />
+                <span>
+                  {new Date(job.updated_at).toLocaleDateString("en-GB")}
+                </span>
+              </div>
             </div>
           )}
         </div>

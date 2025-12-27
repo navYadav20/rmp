@@ -8,7 +8,7 @@ export const getJobForApplication = async (req: Request, res: Response) => {
 
     //  query the database for specific job
     const sql = `
-      SELECT id, title, job_code, is_published, expiry_date 
+      SELECT id, title, job_code, is_published,publish_date, expiry_date 
       FROM jobs 
       WHERE id = ?
     `;
@@ -25,7 +25,7 @@ export const getJobForApplication = async (req: Request, res: Response) => {
 
     const job = rows[0];
 
-    //  check if job is published
+    //  check 1 if job is published
     if (!job.is_published) {
       return res.status(400).json({
         valid: false,
@@ -33,14 +33,24 @@ export const getJobForApplication = async (req: Request, res: Response) => {
       });
     }
 
-    //  check if job expired
+    // check if job Active/Inactive
     const now = new Date();
     const expiryDate = new Date(job.expiry_date);
+    const publishDate = new Date(job.publish_date);
 
+    // check 2
+    if (publishDate > now && job.publish_date) {
+      return res.status(400).json({
+        valid: false,
+        message: "This job posting is not yet active",
+      });
+    }
+
+    // check 3
     if (job.expiry_date && expiryDate < now) {
       return res.status(400).json({
         valid: false,
-        message: "This job posting has expired.",
+        message: "This job posting has expired",
       });
     }
 

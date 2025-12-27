@@ -81,10 +81,12 @@ export const submitApplication = async (req: Request, res: Response) => {
     ]);
 
     let applicantId: number;
-    
+
     const emailMatch = existingRows.find((row) => row.email === email);
-    const phoneMatch = existingRows.find((row) => row.contact_no === contact_no);
-   
+    const phoneMatch = existingRows.find(
+      (row) => row.contact_no === contact_no
+    );
+
     if (emailMatch) {
       // case A: User exists by Email. We will update this profile.
       applicantId = emailMatch.id;
@@ -92,8 +94,8 @@ export const submitApplication = async (req: Request, res: Response) => {
       // security check- if they are also providing a phone number, ensure it doesn't belong to a different account
       if (phoneMatch && phoneMatch.id !== applicantId) {
         await connection.rollback();
-        return res.status(400).json({ 
-          message: "Contact number is already in used for another profile" 
+        return res.status(400).json({
+          message: "Contact number is already in used for another profile",
         });
       }
 
@@ -120,15 +122,15 @@ export const submitApplication = async (req: Request, res: Response) => {
         applicantId,
       ]);
     } else if (phoneMatch) {
-      // case B: Email is new, but phone number already exists on a different profile.
+      // case B: Email is new, but phone number already exists on a different profile
       // we must not overwrite the existing user, return an error.
       await connection.rollback();
-      return res.status(400).json({ 
-        message: "This contact number is already registered with a different email address. Please use your registered email." 
+      return res.status(400).json({
+        message:
+          "This contact number is already registered with a different email address. Please use your registered email.",
       });
-
-    }else {
-      // case C: new applicant create a new profile 
+    } else {
+      // case C: new applicant create a new profile
       const insertSql = `
         INSERT INTO applicants (
           name, email, contact_no, skills, experience_years, current_ctc,
@@ -206,15 +208,29 @@ export const getApplications = async (req: Request, res: Response) => {
 
     const getNumberValue = (key: string): number | null => {
       const value = req.query[key];
-      if (!value || typeof value !== "string") return null;
+      if (value === undefined || value === null || value === "") return null;
 
-      const num = parseFloat(value);
+      const num = parseFloat(value as string);
       return isNaN(num) ? null : num;
     };
 
     if (req.query.skill) {
-      whereClause += " AND skills LIKE ?";
-      filterParams.push(`%${req.query.skill}%`);
+      const skillsInput = req.query.skill as string;
+      const skillsArray = skillsInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (skillsArray.length > 0) {
+        const skillConditions = skillsArray
+          .map(() => "skills LIKE ?")
+          .join(" OR ");
+
+        whereClause += ` AND (${skillConditions})`;
+
+        // Add % wildcards for partial matching
+        skillsArray.forEach((s) => filterParams.push(`%${s}%`));
+      }
     }
 
     if (req.query.location) {
@@ -224,13 +240,31 @@ export const getApplications = async (req: Request, res: Response) => {
 
     const minExp = getNumberValue("minExperience");
     const maxExp = getNumberValue("maxExperience");
-    if (minExp !== null) {
-      whereClause += " AND experience_years >= ?";
-      filterParams.push(minExp);
+    // console.log(`[DEBUG] Filter Exp: min=${minExp}, max=${maxExp}`);
+    const realTimeExpLogic = `(COALESCE(experience_years, 0) + (DATEDIFF(NOW(), cv_upload_date) / 365.25))`;
+    const fresherThreshold = 0.083;
+    // CASE A: User selected "Fresher" (0 to 0)
+    if (maxExp === 0 && (minExp === 0 || minExp === null)) {
+      // console.log("[DEBUG] Applying fresher logic");
+      whereClause += ` AND ${realTimeExpLogic} < ${fresherThreshold}`;
     }
-    if (maxExp !== null) {
-      whereClause += " AND experience_years <= ?";
+    // CASE B: Range "0-1"
+    else if (minExp === 0 && maxExp !== null && maxExp > 0) {
+      // console.log("[DEBUG] applying 0-X logic");
+      whereClause += ` AND ${realTimeExpLogic} >= ${fresherThreshold} AND ${realTimeExpLogic} <= ?`;
       filterParams.push(maxExp);
+    }
+    // CASE C: standard ranges (1-3)
+    else {
+      // console.log("[DEBUG] Applying Standard Range Logic");
+      if (minExp !== null) {
+        whereClause += ` AND ${realTimeExpLogic} >= ?`;
+        filterParams.push(minExp);
+      }
+      if (maxExp !== null) {
+        whereClause += ` AND ${realTimeExpLogic} <= ?`;
+        filterParams.push(maxExp);
+      }
     }
 
     const noticePeriodFilter = getNumberValue("noticePeriod");
@@ -239,11 +273,19 @@ export const getApplications = async (req: Request, res: Response) => {
       filterParams.push(noticePeriodFilter);
     }
 
+    const minCtcFilter = getNumberValue("minCTC");
+    if (minCtcFilter !== null) {
+      whereClause += " AND current_ctc >= ?";
+      filterParams.push(minCtcFilter);
+    }
     const maxCtcFilter = getNumberValue("maxCTC");
     if (maxCtcFilter !== null) {
       whereClause += " AND expected_ctc <= ?";
       filterParams.push(maxCtcFilter);
     }
+    console.log(
+      `[DEBUG] Filter CTC: minCTC=${minCtcFilter}, maxCTC=${maxCtcFilter}`
+    );
 
     if (req.query.readyForContract) {
       const contractValue = req.query.readyForContract as string;
@@ -314,7 +356,7 @@ export const updateApplicant = async (req: Request, res: Response) => {
       ready_for_contract,
     } = req.body;
     let updateSql = `update applicants set name=?, email=?, contact_no=?, skills=?, experience_years=?,
-      current_ctc=?, expected_ctc=?, notice_period_days=?, ready_for_contract=?, location=?`;
+      current_ctc=?, expected_ctc=?, notice_period_days=?, ready_for_contract=?, location=?, cv_upload_date = NOW()`;
 
     const params = [
       name,
@@ -331,7 +373,7 @@ export const updateApplicant = async (req: Request, res: Response) => {
 
     if (req.file) {
       const newFilename = (req.file as any).key || req.file.filename;
-      updateSql += `, resume_filename = ?, cv_upload_date = NOW()`;
+      updateSql += `, resume_filename = ?`;
       params.push(newFilename);
 
       // const [oldRows] = await connection.query('SELECT resume_filename FROM applicants WHERE id = ?', [applicantId]);
@@ -395,6 +437,42 @@ export const getResumeUrl = async (req: Request, res: Response) => {
   }
 };
 
+// helper to parse experience strings
+// converts "1 yr, 6 mo" -> 1.5, "5 mo" -> 0.41, "3" -> 3
+const parseExperienceString = (expInput: string): number => {
+  if (!expInput) return 0;
+
+  // if already a number, return it
+  if (typeof expInput === "number") return expInput;
+
+  const str = expInput.toString().toLowerCase().trim();
+
+  if (str === "fresher" || str === "") return 0;
+
+  const hasYearLabel = str.includes("yr") || str.includes("year");
+  const hasMonthLabel = str.includes("mo") || str.includes("month");
+
+  if (!hasYearLabel && !hasMonthLabel) {
+    return parseFloat(str) || 0;
+  }
+
+  let years = 0;
+  let months = 0;
+
+  const yearMatch = str.match(/(\d+(\.\d+)?)\s*(?:yrs?|years?)/);
+  if (yearMatch) {
+    years = parseFloat(yearMatch[1]);
+  }
+
+  const monthMatch = str.match(/(\d+(\.\d+)?)\s*(?:mos?|months?)/);
+  if (monthMatch) {
+    months = parseFloat(monthMatch[1]);
+  }
+
+  // calculate total years (months / 12)
+  return years + months / 12;
+};
+
 // api6 bulk import applicants
 export const bulkImportApplicants = async (req: Request, res: Response) => {
   const connection = await pool.getConnection();
@@ -418,10 +496,15 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
         // skip invalid rows
         if (!email) continue;
 
-        const checkSql = `SELECT id FROM applicants WHERE email = ? OR contact_no = ? LIMIT 1`;
+        const checkSql = `SELECT id, email, contact_no FROM applicants WHERE email = ? OR contact_no = ?`;
         const [existingRows] = await connection.query<RowDataPacket[]>(
           checkSql,
           [email, contact_no]
+        );
+
+        const emailMatch = existingRows.find((row) => row.email === email);
+        const phoneMatch = existingRows.find(
+          (row) => row.contact_no === contact_no
         );
 
         const skills = Array.isArray(candidate.keySkills)
@@ -431,21 +514,31 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
           String(candidate.contractRole).toLowerCase()
         );
 
-        const exp = parseFloat(candidate.totalExperience) || 0;
+        const exp = parseExperienceString(candidate.totalExperience);
         const notice = parseInt(candidate.noticePeriod) || 0;
         const curCtc = parseFloat(candidate.currentCTC) || 0;
         const expCtc = parseFloat(candidate.expectedCTC) || 0;
 
-        if (existingRows.length > 0) {
-          // UPDATE existing
-          const id = existingRows[0].id;
+        if (emailMatch) {
+          // CASE A: user exists by email. update them
+          const id = emailMatch.id;
+
+          // if excel has a phone number that belongs to a different ID, skip this row.
+          if (phoneMatch && phoneMatch.id !== id) {
+            console.warn(
+              `[Bulk Import] Skipped ${email}: Phone ${contact_no} belongs to another user.`
+            );
+            errorCount++;
+            continue;
+          }
+
           const updateSql = `
-                    UPDATE applicants SET 
-                    name=?, contact_no=?, skills=?, experience_years=?, 
-                    current_ctc=?, expected_ctc=?, notice_period_days=?, 
-                    ready_for_contract=?, location=?, cv_upload_date=NOW()
-                    WHERE id=?
-                `;
+                UPDATE applicants SET 
+                name=?, contact_no=?, skills=?, experience_years=?, 
+                current_ctc=?, expected_ctc=?, notice_period_days=?, 
+                ready_for_contract=?, location=?, cv_upload_date=NOW()
+                WHERE id=?
+            `;
           await connection.query(updateSql, [
             candidate.name,
             contact_no,
@@ -458,15 +551,24 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
             candidate.location,
             id,
           ]);
+          successCount++;
+        } else if (phoneMatch) {
+          // CASE B: email is new, but Phone exists on someone else's account
+          // skip this row
+          console.warn(
+            `[Bulk Import] Skipped ${email}: Phone ${contact_no} already taken.`
+          );
+          errorCount++;
+          continue;
         } else {
-          // INSERT new
+          // CASE C: new candidate (unique Email & unique phone)
           const insertSql = `
-                    INSERT INTO applicants (
-                    name, email, contact_no, skills, experience_years, 
-                    current_ctc, expected_ctc, notice_period_days, 
-                    ready_for_contract, location, resume_filename
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
-                `;
+                INSERT INTO applicants (
+                name, email, contact_no, skills, experience_years, 
+                current_ctc, expected_ctc, notice_period_days, 
+                ready_for_contract, location, resume_filename
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+            `;
           await connection.query(insertSql, [
             candidate.name,
             email,
@@ -479,8 +581,8 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
             isContractReady,
             candidate.location,
           ]);
+          successCount++;
         }
-        successCount++;
       } catch (err) {
         console.error("Error importing row:", err);
         errorCount++;

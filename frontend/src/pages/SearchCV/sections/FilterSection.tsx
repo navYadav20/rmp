@@ -1,3 +1,4 @@
+// frontend/src/pages/SearchCV/sections/FilterSection.tsx
 import React from "react";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
@@ -9,7 +10,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "../../../components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../../../components/ui/popover";
 import { Calendar as CalendarComponent } from "../../../components/ui/calendar";
 import { Calendar, Filter, Loader2, Search } from "lucide-react";
 import {
@@ -20,6 +25,7 @@ import {
   CardDescription,
 } from "../../../components/ui/card";
 import { Filters } from "../types";
+import { SkillsSelector } from "../../../components/SkillsSelector";
 
 interface Props {
   filters: Filters;
@@ -55,11 +61,11 @@ export const FilterSection: React.FC<Props> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label htmlFor="skill">Skill</Label>
-            <Input
-              id="skill"
-              placeholder="e.g., React, Python..."
-              value={filters.skill}
-              onChange={(e) => update({ skill: e.target.value })}
+            <SkillsSelector
+              value={filters.skill ? filters.skill.split(",") : []}
+              onChange={(selectedSkills) =>
+                update({ skill: selectedSkills.join(",") })
+              }
             />
           </div>
 

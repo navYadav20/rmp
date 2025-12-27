@@ -41,3 +41,14 @@ export interface Job {
   updated_by?: string;
   updated_at?: string;
 }
+
+// check if job is active or not
+export const isJobActive = (job: Job) => {
+  if (!job.publish_date || !job.expiry_date) return false;
+
+  const now = new Date();
+  const publishDate = new Date(job.publish_date);
+  const expiryDate = new Date(job.expiry_date);
+
+  return now >= publishDate && now <= expiryDate;
+};

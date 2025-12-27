@@ -17,6 +17,13 @@ export const PersonalInfoSection: React.FC<Props> = ({
   control,
   errors,
 }) => {
+  const handleMobileInput = (e: React.FormEvent<HTMLInputElement>) => {
+    e.currentTarget.value = e.currentTarget.value.replace(/[^0-9+\s()-]/g, "");
+
+    if (e.currentTarget.value.length > 15) {
+      e.currentTarget.value = e.currentTarget.value.slice(0, 15);
+    }
+  };
   return (
     <div className="space-y-4 pt-4 border-t">
       <h3 className="text-slate-900 flex items-center gap-2">
@@ -44,12 +51,17 @@ export const PersonalInfoSection: React.FC<Props> = ({
             <Input
               id="mobile"
               placeholder="+917762XXXXXX"
+              onInput={handleMobileInput}
               className={`pl-10 ${errors.mobile ? "border-red-500" : ""}`}
               {...register("mobile", {
                 required: "Mobile number is required",
+                minLength: {
+                  value: 10,
+                  message: "Mobile number must be at least 10 digits",
+                },
                 pattern: {
                   value: /^[0-9+\s()-]+$/,
-                  message: "Invalid mobile number",
+                  message: "Invalid mobile number format",
                 },
               })}
             />
@@ -106,11 +118,18 @@ export const PersonalInfoSection: React.FC<Props> = ({
         <Controller
           name="keySkills"
           control={control}
-          rules={{ required: "At least one skill is required" }}
+          rules={{
+            required: "Skill is required",
+            validate: (value) =>
+              (value && value.length > 0) || "Skill is required",
+          }}
           render={({ field }) => (
             <SkillsSelector value={field.value} onChange={field.onChange} />
           )}
         />
+        {errors.keySkills && (
+          <p className="text-red-500 text-sm">{errors.keySkills.message}</p>
+        )}
       </div>
     </div>
   );

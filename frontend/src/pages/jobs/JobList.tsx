@@ -1,3 +1,4 @@
+// frontend/src/pages/jobs/JobList.tsx
 import React, { useState, useEffect } from "react";
 import {
   Search,
@@ -9,10 +10,23 @@ import {
   Briefcase,
   Clock,
   DollarSign,
+  Copy,
+  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import api from "../../api";
-import { Job } from "./types";
+import { Job, isJobActive } from "./types";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../../components/ui/alert-dialog";
+import { useCopyJobLink } from "./hook/CopyJobLink";
 
 interface JobListProps {
   onEdit: (job: Job) => void;
@@ -28,6 +42,9 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
   const [filterCategory, setFilterCategory] = useState("");
   const [filterType, setFilterType] = useState("");
   const [filterPublished, setFilterPublished] = useState("all");
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [jobToDelete, setJobToDelete] = useState<Job | null>(null);
+  const { copyLink, copiedId } = useCopyJobLink();
 
   //  fetch jobs from backend
   const fetchJobs = async () => {
@@ -49,30 +66,25 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
     fetchJobs();
   }, []);
 
-  const onDelete = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this job?")) return;
+  const openDeleteDialog = (job: Job) => {
+    setJobToDelete(job);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleDeleteJob = async () => {
+    if (!jobToDelete || !jobToDelete.id) return;
+
     try {
-      await api.delete(`/jobs/${id}`);
+      await api.delete(`/jobs/${jobToDelete.id}`);
       toast.success("Job deleted successfully");
-      setJobs(jobs.filter((j) => j.id !== id));
+      setJobs(jobs.filter((j) => j.id !== jobToDelete.id));
     } catch (error) {
       console.error("Delete error", error);
       toast.error("Failed to delete job");
+    } finally {
+      setIsDeleteDialogOpen(false);
+      setJobToDelete(null);
     }
-  };
-
-  // check if job is active or not
-  const isJobActive = (job: Job) => {
-    // if dates are missing treat as inactive 
-    if (!job.publish_date || !job.expiry_date) return false;
-
-    const now = new Date();
-    // Reset time to start of day for accurate comparison if needed, 
-    // or keep precise time comparison. Here we do simple date comparison.
-    const publishDate = new Date(job.publish_date);
-    const expiryDate = new Date(job.expiry_date);
-
-    return now >= publishDate && now <= expiryDate;
   };
 
   // filtering logic
@@ -311,6 +323,19 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  {isJobActive(job) && Boolean(job.is_published) && (
+                    <button
+                      onClick={() => copyLink(job.id!)}
+                      className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                      title="Copy Job Link"
+                    >
+                      {copiedId === job.id ? (
+                        <Check className="w-5 h-5 text-green-600" />
+                      ) : (
+                        <Copy className="w-5 h-5" />
+                      )}
+                    </button>
+                  )}
                   <button
                     onClick={() => onView(job)}
                     className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
@@ -326,7 +351,7 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
                     <Edit2 className="w-5 h-5" />
                   </button>
                   <button
-                    onClick={() => onDelete(job.id!)}
+                    onClick={() => openDeleteDialog(job)}
                     className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                     title="Delete Job"
                   >
@@ -338,6 +363,34 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
           ))
         )}
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete the job posting{" "}
+              <strong>{jobToDelete?.title}</strong> ({jobToDelete?.job_code}).
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setJobToDelete(null)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteJob}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete Job
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -306,7 +306,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                   </Button>
                 </form>
 
-                <div className="text-center pt-4 border-t">
+                {/* <div className="text-center pt-4 border-t">
                   <p className="text-sm text-slate-600">Demo Credentials:</p>
                   <div className="mt-2 space-y-1">
                     <p className="text-xs text-slate-500">
@@ -316,7 +316,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                       Recruiter: recruiter@axim.com / Recruiter123@
                     </p>
                   </div>
-                </div>
+                </div> */}
               </TabsContent>
 
               {/* OTP Login Tab */}

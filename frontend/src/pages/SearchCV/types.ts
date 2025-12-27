@@ -50,19 +50,47 @@ export const mapApiDataToCandidate = (apiData: any): Candidate => {
   };
 };
 
-export const formatExperience = (yearsMonths: string | number): string => {
-  if (yearsMonths === undefined || yearsMonths === null) return "N/A";
+export const formatExperience = (
+  yearsMonths: string | number,
+  uploadDateInput?: Date | string
+): string => {
+  // Get the Base Experience
+  // Example: 2.5 years from DB
+  const val = Number(yearsMonths);
+  let baseMonths = 0;
 
-  const str = Number(yearsMonths).toFixed(2);
-
-  const parts = str.split(".");
-  const years = parseInt(parts[0], 10);
-
-  let months = parseInt(parts[1], 10);
-
-  if (months >= 12 && months % 10 === 0) {
-    months = months / 10;
+  if (!isNaN(val) && val > 0) {
+    // Convert e.g., 2.25 years -> 27 months
+    baseMonths = Math.round(val * 12);
   }
+
+  // 2. Calculate Time Passed since Upload
+  let extraMonths = 0;
+  if (uploadDateInput) {
+    const uploadDate = new Date(uploadDateInput);
+    const now = new Date();
+
+    // specific check to ensure valid date
+    if (!isNaN(uploadDate.getTime())) {
+      // Logic: (Year Diff * 12) + Month Diff
+      extraMonths = (now.getFullYear() - uploadDate.getFullYear()) * 12;
+      extraMonths += now.getMonth() - uploadDate.getMonth();
+
+      if (now.getDate() < uploadDate.getDate()) {
+        extraMonths--;
+      }
+    }
+  }
+
+  // 3. Combine Base + Extra
+  // Ensure we don't have negative added experience (unlikely but safe)
+  const totalMonths = baseMonths + (extraMonths > 0 ? extraMonths : 0);
+
+  if (totalMonths <= 0) return "Fresher";
+
+  // 4. Convert back to "X yr, Y mo"
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
 
   const yearPart = years > 0 ? `${years} yr` : "";
   const monthPart = months > 0 ? `${months} mo` : "";

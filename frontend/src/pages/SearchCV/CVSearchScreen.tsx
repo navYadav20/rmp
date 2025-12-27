@@ -1,3 +1,4 @@
+// frontend/src/pages/SearchCV/CVSearchScreen.tsx
 import React, { useState } from "react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -97,6 +98,7 @@ export function CVSearchScreen() {
 
     if (filters.noticePeriod)
       params.append("noticePeriod", filters.noticePeriod);
+    if (filters.minCTC) params.append("minCTC", filters.minCTC);
     if (filters.maxCTC) params.append("maxCTC", filters.maxCTC);
     if (filters.contractRole)
       params.append("readyForContract", filters.contractRole);
@@ -114,6 +116,7 @@ export function CVSearchScreen() {
     params.append("page", page.toString());
     params.append("limit", ITEMS_PER_PAGE.toString());
     try {
+      console.log("Searching with params:", params.toString());
       const response = await api.get(`/applications?${params.toString()}`);
       const mappedData = response.data.data.map(mapApiDataToCandidate);
       setSearchResults(mappedData);
@@ -169,6 +172,7 @@ export function CVSearchScreen() {
 
       if (filters.noticePeriod)
         params.append("noticePeriod", filters.noticePeriod);
+      if (filters.minCTC) params.append("minCTC", filters.minCTC);
       if (filters.maxCTC) params.append("maxCTC", filters.maxCTC);
       if (filters.contractRole)
         params.append("readyForContract", filters.contractRole);

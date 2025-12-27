@@ -12,10 +12,10 @@ const router = Router();
 
 // Public Routes
 router.post("/login", loginUser);
-router.post("/register", registerUser); // You might want to protect this later so only Admins can create users
 
 // Protected Routes
 router.get("/me", authenticateToken, getMe);
+router.post("/register", authenticateToken, registerUser); 
 
 // OTP Routes
 router.post("/send-otp", sendOtp);

@@ -20,9 +20,6 @@ import { ProfessionalInfoSection } from "./sections/ProfessionalInfoSection";
 import { ContractRoleSection } from "./sections/ContractRoleSection";
 import { SubmitButton } from "./sections/SubmitButton";
 
-const YEARS = Array.from({ length: 31 }, (_, i) => i.toString());
-const MONTHS = Array.from({ length: 12 }, (_, i) => i.toString());
-
 export function JobSeekerForm() {
   const { isLoadingJob, jobError, jobDetails, jobId } = useJobCheck();
 
@@ -52,15 +49,21 @@ export function JobSeekerForm() {
     useResumeParser(setValue);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
   const [expYear, setExpYear] = useState("0");
   const [expMonth, setExpMonth] = useState("0");
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    const formattedMonth = expMonth.padStart(2, "0");
-    const combinedExperience = `${expYear}.${formattedMonth}`;
-    setValue("totalExperience", combinedExperience);
+    const years = parseInt(expYear) || 0;
+    const months = parseInt(expMonth) || 0;
+    // Calculate proper decimal: Years + (Months / 12)
+    // e.g. 0 Years, 6 Months -> 0 + 0.5 = 0.5
+    // e.g. 2 Years, 4 Months -> 2 + 0.33 = 2.33
+    const decimalExp = years + months / 12;
+
+    setValue("totalExperience", decimalExp.toString());
   }, [expYear, expMonth, setValue]);
 
   const onSubmit = async (data: JobSeekerFormData) => {
@@ -109,6 +112,7 @@ export function JobSeekerForm() {
       resetFile();
       setExpYear("0");
       setExpMonth("0");
+      setIsSubmitted(true);
     } catch (error: any) {
       if (error.response?.status === 409) {
         toast.warning(error.response.data.message);
@@ -158,6 +162,29 @@ export function JobSeekerForm() {
             Back to Home
           </button>
         </CardContent> */}
+      </Card>
+    );
+  }
+
+  // success message
+  if (isSubmitted) {
+    return (
+      <Card className="shadow-xl max-w-2xl mx-auto mt-8 text-center py-12">
+        <CardContent className="flex flex-col items-center gap-6">
+          <div className="rounded-full bg-green-100 p-4">
+            <CheckCircle2 className="w-16 h-16 text-green-600" />
+          </div>
+          <div className="space-y-3">
+            <h2 className="text-2xl font-bold text-gray-900">
+              Application Submitted Successfully!
+            </h2>
+            <p className="text-gray-600 max-w-md mx-auto leading-relaxed">
+              Thank you for applying. Your application has been received
+              successfully. Our team will review your profile and contact you if
+              your skills match our requirements.
+            </p>
+          </div>
+        </CardContent>
       </Card>
     );
   }

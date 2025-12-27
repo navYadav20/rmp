@@ -73,15 +73,31 @@ export function EditCandidateForm({
 }: EditCandidateFormProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const initialExpString = Number(candidate.totalExperience || 0).toFixed(2);
-  const initialExpParts = initialExpString.split(".");
+  //  calculate projected experience for the edit form
+  const baseExpVal = Number(candidate.totalExperience || 0);
 
-  const [expYear, setExpYear] = useState<string>(
-    String(parseInt(initialExpParts[0]))
-  );
-  const [expMonth, setExpMonth] = useState<string>(
-    String(parseInt(initialExpParts[1]))
-  );
+  let extraMonths = 0;
+  if (candidate.cvUploadDate) {
+    const uploadDate = new Date(candidate.cvUploadDate);
+    const now = new Date();
+
+    if (!isNaN(uploadDate.getTime())) {
+      extraMonths = (now.getFullYear() - uploadDate.getFullYear()) * 12;
+      extraMonths += now.getMonth() - uploadDate.getMonth();
+
+      if (now.getDate() < uploadDate.getDate()) {
+        extraMonths--;
+      }
+    }
+  }
+
+  const totalMonths =
+    Math.round(baseExpVal * 12) + (extraMonths > 0 ? extraMonths : 0);
+  const initYears = Math.floor(totalMonths / 12);
+  const initMonths = totalMonths % 12;
+
+  const [expYear, setExpYear] = useState<string>(String(initYears));
+  const [expMonth, setExpMonth] = useState<string>(String(initMonths));
 
   const initialSkills = Array.isArray(candidate.keySkills)
     ? candidate.keySkills
@@ -116,8 +132,11 @@ export function EditCandidateForm({
 
   // Keep totalExperience updated when dropdowns change
   useEffect(() => {
-    const formattedMonth = expMonth.padStart(2, "0");
-    setValue("totalExperience", `${expYear}.${formattedMonth}`);
+    const years = parseInt(expYear) || 0;
+    const months = parseInt(expMonth) || 0;
+    const decimalExp = years + months / 12;
+
+    setValue("totalExperience", decimalExp.toString());
   }, [expYear, expMonth, setValue]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

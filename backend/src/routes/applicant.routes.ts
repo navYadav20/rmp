@@ -8,24 +8,25 @@ import {
   bulkImportApplicants,
 } from "../controllers/applicant.controller";
 import { _parseUpload, submitUpload } from "../middleware/upload.middleware";
+import { authenticateToken } from "../middleware/auth.middleware";
 
 const router = Router();
 
-// route for parsing resume
+// public route for parsing resume
 router.post("/parse-resume", _parseUpload.single("resume"), parseResume);
 
-// route for submitting  full application
+// public route for submitting  full application
 router.post("/submit", submitUpload.single("resume"), submitApplication);
 
-// route for admin to get all applications
-router.get("/", getApplications);
+// route for to get all applications
+router.get("/", authenticateToken, getApplications);
 
-//route for update applicants info
-router.put("/:id", submitUpload.single("resume"), updateApplicant);
+//route for updating applicants info
+router.put("/:id", authenticateToken,submitUpload.single("resume"), updateApplicant);
 
 // route for resume URL S3
-router.get("/:id/resume", getResumeUrl);
+router.get("/:id/resume", authenticateToken, getResumeUrl);
 
 // route for bulk import applicants
-router.post("/bulk-import", bulkImportApplicants);
+router.post("/bulk-import", authenticateToken, bulkImportApplicants);
 export default router;

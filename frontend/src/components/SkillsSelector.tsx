@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, ChevronsUpDown, X, Loader2 } from "lucide-react";
+import { ChevronsUpDown, X, Loader2, Plus } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import {
@@ -9,6 +9,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandSeparator,
 } from "./ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { cn } from "./ui/utils";
@@ -36,7 +37,7 @@ export function SkillsSelector({ value = [], onChange }: SkillsSelectorProps) {
     const timer = setTimeout(() => {
       if (inputValue.trim() === "") {
         setOptions([]);
-        return; 
+        return;
       }
       fetchSkills(inputValue);
     }, 300); // Wait 300ms after typing stops
@@ -65,11 +66,16 @@ export function SkillsSelector({ value = [], onChange }: SkillsSelectorProps) {
       // If not selected, add it
       onChange([...value, skillName]);
     }
+    setInputValue("");
   };
 
   const handleUnselect = (skillName: string) => {
     onChange(value.filter((s) => s !== skillName));
   };
+  // Check if the current input exactly matches an existing option
+  const exactMatch = options.some(
+    (opt) => opt.name.toLowerCase() === inputValue.toLowerCase()
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -118,23 +124,25 @@ export function SkillsSelector({ value = [], onChange }: SkillsSelectorProps) {
           align="start"
         >
           <Command shouldFilter={false}>
-            {" "}
             {/* Disable client-side filtering since we do it server-side */}
             <CommandInput
               placeholder="Search skills..."
               value={inputValue}
               onValueChange={setInputValue}
             />
-            <CommandList className={cn((!loading && options.length === 0 && inputValue.trim() === "") ? "hidden" : "")}>
-              {loading ? (
+            <CommandList
+              className="max-h-[300px] overflow-y-auto"
+              style={{ maxHeight: "300px", overflowY: "auto" }}
+            >
+              {loading && (
                 <div className="flex items-center justify-center p-4">
                   <Loader2 className="h-4 w-4 animate-spin" />
                 </div>
-              ) : (
+              )}
+
+              {!loading && (
                 <>
-                  {options.length === 0 && inputValue.trim() !== "" && (
-                     <CommandEmpty>No skills found.</CommandEmpty>
-                  )}
+                  {/* option 1 match DB results */}
                   {options.length > 0 && (
                     <CommandGroup>
                       {options.map((skill) => (
@@ -161,6 +169,29 @@ export function SkillsSelector({ value = [], onChange }: SkillsSelectorProps) {
                         </CommandItem>
                       ))}
                     </CommandGroup>
+                  )}
+
+                  {/* Option 2 allow creating new skill if not exact match */}
+                  {inputValue.trim() !== "" && !exactMatch && (
+                    <>
+                      <CommandSeparator />
+                      <CommandGroup>
+                        <CommandItem
+                          value={inputValue}
+                          onSelect={() => handleSelect(inputValue)}
+                          className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
+                          title={`Add ${inputValue}`}
+                        >
+                          <Plus className="mr-2 h-4 w-4 text-indigo-600" />
+                          {inputValue}
+                        </CommandItem>
+                      </CommandGroup>
+                    </>
+                  )}
+
+                  {/* Option 3 Empty state only if no options & empty input */}
+                  {options.length === 0 && inputValue.trim() === "" && (
+                    <CommandEmpty>Start typing to search...</CommandEmpty>
                   )}
                 </>
               )}

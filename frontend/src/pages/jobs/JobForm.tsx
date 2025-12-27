@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { X, Plus, Calendar, Loader2 } from "lucide-react";
+import { X, Plus, Calendar, Loader2, ChevronsUpDown } from "lucide-react";
 import { Job } from "./types";
 import api from "../../api";
 import { toast } from "sonner";
+import { useAuth } from "../../auth/AuthContext";
+import { SkillsSelector } from "../../components/SkillsSelector";
+import { EducationSelector } from "../../components/EducationSelector";
 
 interface JobFormProps {
   job?: Job | null;
@@ -10,24 +13,30 @@ interface JobFormProps {
   onCancel: () => void;
 }
 
+// Helper to format Date object to YYYY-MM-DD string
+const toInputDate = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 //  timezone & format
 const formatDateForInput = (dateString: string) => {
   if (!dateString) return "";
   const date = new Date(dateString);
   if (isNaN(date.getTime())) return "";
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  return toInputDate(date);
 };
 
 export function JobForm({ job, onSave, onCancel }: JobFormProps) {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [skillInput, setSkillInput] = useState("");
   const [tagInput, setTagInput] = useState("");
+  const today = new Date();
+  const thirtyDaysFromNow = new Date();
+  thirtyDaysFromNow.setDate(today.getDate() + 30);
 
   // state for form data
   const [formData, setFormData] = useState({
@@ -50,15 +59,15 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
     skills: [] as string[],
     tags: [] as string[],
     responsibilities: "",
-    qualifications: "",
+    qualifications: [] as string[],
     perks: "",
     apply_link: "",
     contact_email: "",
     contact_phone: "",
     is_published: false,
-    publish_date: "",
-    expiry_date: "",
-    created_by: "admin",
+    publish_date: toInputDate(today),
+    expiry_date: toInputDate(thirtyDaysFromNow),
+    created_by: "",
   });
 
   useEffect(() => {
@@ -84,7 +93,9 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
         skills: Array.isArray(job.skills) ? job.skills : [],
         tags: Array.isArray(job.tags) ? job.tags : [],
         responsibilities: job.responsibilities || "",
-        qualifications: job.qualifications || "",
+        qualifications: job.qualifications
+          ? job.qualifications.split(",").map((s) => s.trim()) // "B.Tech, MCA" -> ["B.Tech", "MCA"]
+          : [],
         perks: job.perks || "",
         apply_link: job.apply_link || "",
         contact_email: job.contact_email || "",
@@ -94,28 +105,28 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
           ? formatDateForInput(job.publish_date)
           : "",
         expiry_date: job.expiry_date ? formatDateForInput(job.expiry_date) : "",
-        created_by: job.created_by || "admin",
+        created_by: job.created_by || "",
       });
     }
   }, [job]);
 
-  //  handlers for skills
-  const addSkill = () => {
-    if (skillInput.trim() && !formData.skills.includes(skillInput.trim())) {
-      setFormData((prev) => ({
-        ...prev,
-        skills: [...prev.skills, skillInput.trim()],
-      }));
-      setSkillInput("");
-    }
-  };
+  // //  handlers for skills
+  // const addSkill = () => {
+  //   if (skillInput.trim() && !formData.skills.includes(skillInput.trim())) {
+  //     setFormData((prev) => ({
+  //       ...prev,
+  //       skills: [...prev.skills, skillInput.trim()],
+  //     }));
+  //     setSkillInput("");
+  //   }
+  // };
 
-  const removeSkill = (skillToRemove: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      skills: prev.skills.filter((skill) => skill !== skillToRemove),
-    }));
-  };
+  // const removeSkill = (skillToRemove: string) => {
+  //   setFormData((prev) => ({
+  //     ...prev,
+  //     skills: prev.skills.filter((skill) => skill !== skillToRemove),
+  //   }));
+  // };
 
   // handlers for tags
   const addTag = () => {
@@ -190,10 +201,10 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
     }
     if (!formData.responsibilities.trim())
       newErrors.responsibilities = "Responsibilities are required";
-    if (!formData.qualifications.trim())
-      newErrors.qualifications = "Qualifications are required";
-    if (!formData.apply_link.trim())
-      newErrors.apply_link = "Apply link is required";
+    if (formData.qualifications.length === 0)
+      newErrors.qualifications = "Qualification is required";
+    // if (!formData.apply_link.trim())
+    //   newErrors.apply_link = "Apply link is required";
 
     if (!formData.publish_date) {
       newErrors.publish_date = "Publish date is required";
@@ -223,6 +234,14 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
     }
     setLoading(true);
 
+    // construct user signature: "Name (Role)"
+    const userRole = user?.role
+      ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
+      : "";
+    const userSignature = user
+      ? `${user.name} (${userRole})`
+      : "Unknown System User";
+
     //  payload for post/put API
     const payload = {
       ...formData,
@@ -237,6 +256,10 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
         : null,
       min_ctc: formData.min_ctc ? parseFloat(formData.min_ctc) : null,
       max_ctc: formData.max_ctc ? parseFloat(formData.max_ctc) : null,
+      ...(job?.id
+        ? { updated_by: userSignature }
+        : { created_by: userSignature }),
+      qualifications: formData.qualifications.join(", "),
     };
 
     try {
@@ -280,7 +303,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Information */}
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-4">Basic Information</h2>
+          <h2 className="text-lg font-semibold mb-4">Basic Information</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label className="block mb-2">
@@ -395,7 +418,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
 
         {/* Role & Type */}
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-4">Role & Type</h2>
+          <h2 className="text-lg font-semibold mb-4">Role & Type</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block mb-2">
@@ -457,7 +480,9 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
 
         {/* Experience & Compensation */}
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-4">Experience & Compensation</h2>
+          <h2 className="text-lg font-semibold mb-4">
+            Experience & Compensation
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block mb-2">
@@ -557,7 +582,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
 
         {/* Location */}
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-4">Location</h2>
+          <h2 className="text-lg font-semibold mb-4">Location</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block mb-2">
@@ -621,51 +646,20 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
 
         {/* Skills & Tags */}
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-4">Skills & Tags</h2>
+          <h2 className="text-lg font-semibold mb-4">Skills & Tags</h2>
           <div className="space-y-4">
             <div>
               <label className="block mb-2">
                 Required Skills <span className="text-red-500">*</span>
               </label>
-              <div className="flex gap-2 mb-2">
-                <input
-                  type="text"
-                  value={skillInput}
-                  onChange={(e) => setSkillInput(e.target.value)}
-                  onKeyPress={(e) =>
-                    e.key === "Enter" && (e.preventDefault(), addSkill())
-                  }
-                  className={`flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${
-                    errors.skills ? "border-red-500" : "border-gray-300"
-                  }`}
-                  placeholder="e.g. React, Node.js"
-                />
 
-                <button
-                  type="button"
-                  onClick={addSkill}
-                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-                >
-                  <Plus className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {formData.skills.map((skill, index) => (
-                  <span
-                    key={index}
-                    className="inline-flex items-center gap-1 px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-sm"
-                  >
-                    {skill}
-                    <button
-                      type="button"
-                      onClick={() => removeSkill(skill)}
-                      className="hover:text-indigo-900 ml-1"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </span>
-                ))}
-              </div>
+              <SkillsSelector
+                value={formData.skills}
+                onChange={(newSkills) =>
+                  setFormData((prev) => ({ ...prev, skills: newSkills }))
+                }
+              />
+
               {errors.skills && (
                 <p className="text-red-500 text-sm mt-1">{errors.skills}</p>
               )}
@@ -716,7 +710,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
 
         {/* Additional information */}
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-4">Additional Information</h2>
+          <h2 className="text-lg font-semibold mb-4">Additional Information</h2>
           <div className="space-y-4">
             <div>
               <label className="block mb-2">
@@ -739,20 +733,19 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
               )}
             </div>
 
+            {/* Education Selector */}
             <div>
               <label className="block mb-2">
-                Qualifications <span className="text-red-500">*</span>
+                Education <span className="text-red-500">*</span>
               </label>
-              <textarea
-                name="qualifications"
+
+              <EducationSelector
                 value={formData.qualifications}
-                onChange={handleChange}
-                rows={4}
-                className={`w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${
-                  errors.qualifications ? "border-red-500" : "border-gray-300"
-                }`}
-                placeholder="Required qualifications..."
+                onChange={(newEdu) =>
+                  setFormData((prev) => ({ ...prev, qualifications: newEdu }))
+                }
               />
+
               {errors.qualifications && (
                 <p className="text-red-500 text-sm mt-1">
                   {errors.qualifications}
@@ -776,9 +769,9 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
 
         {/* Contact & Application */}
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-4">Contact & Application</h2>
+          <h2 className="text-lg font-semibold mb-4">Contact & Application</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
+            {/* <div className="md:col-span-2">
               <label className="block mb-2">
                 Apply Link <span className="text-red-500">*</span>
               </label>
@@ -795,7 +788,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
               {errors.apply_link && (
                 <p className="text-red-500 text-sm mt-1">{errors.apply_link}</p>
               )}
-            </div>
+            </div> */}
 
             <div>
               <label className="block mb-2">Contact Email</label>
@@ -832,7 +825,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
 
         {/* Status & Publishing */}
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="mb-4">Status & Publishing</h2>
+          <h2 className="text-lg font-semibold mb-4">Status & Publishing</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label className="flex items-center cursor-pointer">

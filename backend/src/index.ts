@@ -7,7 +7,8 @@ import jobRoutes from "./routes/job.routes";
 import authRoutes from "./routes/auth.routes";
 import path from "path";
 import userRoutes from "./routes/user.routes";
-import {startCronJobs} from "./services/cron.service";
+import { startCronJobs } from "./services/cron.service";
+import educationRoutes from "./routes/education.route";
 dotenv.config();
 
 const app: Express = express();
@@ -28,6 +29,7 @@ app.use("/api/v1/skills", skillRoutes);
 app.use("/api/v1/jobs", jobRoutes);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/education", educationRoutes);
 // health check route
 app.get("/", (req: Request, res: Response) => {
   res.send("Job Application Portal API is running!");
