@@ -22,6 +22,9 @@ import { SubmitButton } from "./sections/SubmitButton";
 
 export function JobSeekerForm() {
   const { isLoadingJob, jobError, jobDetails, jobId } = useJobCheck();
+  // 1. DETERMINE CURRENCY
+  // If job exists, use its currency. Otherwise, default to INR.
+  const applicationCurrency = jobDetails?.currency || "INR";
 
   const {
     register,
@@ -35,6 +38,7 @@ export function JobSeekerForm() {
       name: "",
       mobile: "",
       email: "",
+      dob: "",
       keySkills: [],
       location: "",
       totalExperience: "0.0",
@@ -88,6 +92,7 @@ export function JobSeekerForm() {
 
     formData.append("name", data.name);
     formData.append("email", data.email);
+    formData.append("dob", data.dob);
     formData.append("location", data.location);
     formData.append("contact_no", data.mobile);
     formData.append("skills", data.keySkills.join(", "));
@@ -95,6 +100,7 @@ export function JobSeekerForm() {
     formData.append("notice_period_days", data.noticePeriod);
     formData.append("current_ctc", data.currentCTC);
     formData.append("expected_ctc", data.expectedCTC);
+    formData.append("currency", applicationCurrency);
     formData.append("ready_for_contract", data.contractRole);
 
     try {
@@ -193,8 +199,8 @@ export function JobSeekerForm() {
     <Card className="shadow-xl relative overflow-hidden">
       {/* Add a colored banner if applying for a specific job */}
       {jobDetails && (
-        // <div className="bg-primary/10 border-b border-primary/20 p-4 flex items-center gap-3">
-        <div className="bg-secondary border-b border-secondary p-4 flex items-center gap-3">
+        <div className="bg-primary/10 border-b border-primary/20 p-4 flex items-center gap-3">
+          {/* <div className="bg-secondary border-b border-secondary p-4 flex items-center gap-3"> */}
           <CheckCircle2 className="w-5 h-5 text-primary" />
           <div>
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -244,6 +250,7 @@ export function JobSeekerForm() {
             expMonth={expMonth}
             setExpYear={setExpYear}
             setExpMonth={setExpMonth}
+            currency={applicationCurrency}
           />
 
           <ContractRoleSection control={control} errors={errors} />

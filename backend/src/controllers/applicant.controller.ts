@@ -1,3 +1,4 @@
+// backend/src/controllers/applicant.controller.ts
 import { Request, Response } from "express";
 import pool from "../config/db";
 import { RowDataPacket, ResultSetHeader } from "mysql2";
@@ -5,6 +6,7 @@ import { parseResumeText } from "../services/parser.service";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3Client, BUCKET_NAME } from "../config/s3";
+import { sendApplicationConfirmation } from "../services/email.service";
 
 // helper to sanitise inputs
 const getSingleString = (val: any): string => {
@@ -43,10 +45,12 @@ export const submitApplication = async (req: Request, res: Response) => {
     const location = getSingleString(req.body.location);
 
     const {
+      dob,
       skills,
       experience_years,
       current_ctc,
       expected_ctc,
+      currency,
       notice_period_days,
       ready_for_contract,
       job_id,
@@ -101,8 +105,8 @@ export const submitApplication = async (req: Request, res: Response) => {
 
       const updateSql = `
         UPDATE applicants SET 
-          name = ?, email = ?, contact_no = ?, skills = ?, experience_years = ?, 
-          current_ctc = ?, expected_ctc = ?, notice_period_days = ?, 
+          name = ?, email = ?, contact_no = ?, dob = ?, skills = ?, experience_years = ?, 
+          current_ctc = ?, expected_ctc = ?, currency = ?, notice_period_days = ?, 
           ready_for_contract = ?, location = ?, resume_filename = ?, cv_upload_date = NOW()
         WHERE id = ?
       `;
@@ -111,10 +115,12 @@ export const submitApplication = async (req: Request, res: Response) => {
         name,
         email,
         contact_no,
+        dob,
         skills,
         experience_years,
         current_ctc,
         expected_ctc,
+        currency,
         notice_period_days,
         isContractReady,
         location,
@@ -133,19 +139,21 @@ export const submitApplication = async (req: Request, res: Response) => {
       // case C: new applicant create a new profile
       const insertSql = `
         INSERT INTO applicants (
-          name, email, contact_no, skills, experience_years, current_ctc,
-          expected_ctc, notice_period_days, ready_for_contract, location, resume_filename
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          name, email, contact_no, dob, skills, experience_years, current_ctc,
+          expected_ctc, currency, notice_period_days, ready_for_contract, location, resume_filename
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
       const [result] = await connection.query<ResultSetHeader>(insertSql, [
         name,
         email,
         contact_no,
+        dob,
         skills,
         experience_years,
         current_ctc,
         expected_ctc,
+        currency,
         notice_period_days,
         isContractReady,
         location,
@@ -153,11 +161,36 @@ export const submitApplication = async (req: Request, res: Response) => {
       ]);
 
       applicantId = result.insertId;
+
+      // generate application No
+      const updateAppNoSql = `
+        UPDATE applicants 
+        SET application_no = CONCAT(
+            'APP-',
+            DATE_FORMAT(cv_upload_date, '%Y%m%d'),
+            '-',
+            LPAD(id, 6, '0')
+        )
+        WHERE id = ?
+      `;
+
+      await connection.query(updateAppNoSql, [applicantId]);
     }
 
     // 2. HANDLE JOB APPLICATION (Link) - ONLY IF JOB ID EXISTS
-
+    let jobTitle = null;
+    let jobCode = null;
     if (jobIdToApply) {
+      // get job title, job code for email
+      const [jobRows] = await connection.query<RowDataPacket[]>(
+        "SELECT title, job_code FROM jobs WHERE id = ?",
+        [jobIdToApply]
+      );
+      if (jobRows.length > 0) {
+        jobTitle = jobRows[0].title;
+        jobCode = jobRows[0].job_code;
+      }
+
       const applicationSql = `
           INSERT INTO job_applications (job_id, applicant_id, status)
           VALUES (?, ?, 'APPLIED')
@@ -177,9 +210,32 @@ export const submitApplication = async (req: Request, res: Response) => {
       }
 
       await connection.commit();
+
+      // send email
+      const [appRows] = await pool.query<RowDataPacket[]>(
+        "SELECT application_no FROM applicants WHERE id = ?",
+        [applicantId]
+      );
+
+      const applicationNo = appRows[0]?.application_no || "N/A";
+
+      sendApplicationConfirmation(
+        email,
+        name,
+        applicationNo,
+        jobTitle,
+        jobCode
+      );
       res.status(201).send({ message: "Application submitted successfully!" });
     } else {
       await connection.commit();
+      // send email without job title, job code
+      const [appRows] = await pool.query<RowDataPacket[]>(
+        "SELECT application_no FROM applicants WHERE id = ?",
+        [applicantId]
+      );
+      const applicationNo = appRows[0]?.application_no || "N/A";
+      sendApplicationConfirmation(email, name, applicationNo, null, null);
       res.status(201).send({ message: "Profile registered successfully!" });
     }
   } catch (error: any) {
@@ -283,10 +339,6 @@ export const getApplications = async (req: Request, res: Response) => {
       whereClause += " AND expected_ctc <= ?";
       filterParams.push(maxCtcFilter);
     }
-    console.log(
-      `[DEBUG] Filter CTC: minCTC=${minCtcFilter}, maxCTC=${maxCtcFilter}`
-    );
-
     if (req.query.readyForContract) {
       const contractValue = req.query.readyForContract as string;
       const isContractReady = ["true", "1", "yes"].includes(
@@ -354,18 +406,22 @@ export const updateApplicant = async (req: Request, res: Response) => {
       expected_ctc,
       notice_period_days,
       ready_for_contract,
+      currency,
+      dob,
     } = req.body;
-    let updateSql = `update applicants set name=?, email=?, contact_no=?, skills=?, experience_years=?,
-      current_ctc=?, expected_ctc=?, notice_period_days=?, ready_for_contract=?, location=?, cv_upload_date = NOW()`;
+    let updateSql = `update applicants set name=?, email=?, contact_no=?, dob=?, skills=?, experience_years=?,
+      current_ctc=?, expected_ctc=?, currency=?, notice_period_days=?, ready_for_contract=?, location=?, cv_upload_date = NOW()`;
 
     const params = [
       name,
       email,
       contact_no,
+      dob,
       skills,
       experience_years,
       current_ctc,
       expected_ctc,
+      currency,
       notice_period_days,
       ["true", "1", true, "yes"].includes(ready_for_contract),
       location,

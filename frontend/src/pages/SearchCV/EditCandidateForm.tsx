@@ -14,11 +14,8 @@ import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
 import { toast } from "sonner";
 import {
   User,
-  Mail,
-  Phone,
-  MapPin,
   Briefcase,
-  DollarSign,
+  IndianRupee,
   Save,
   Upload,
   FileText,
@@ -27,6 +24,7 @@ import {
 } from "lucide-react";
 import { SkillsSelector } from "../../components/SkillsSelector";
 import api from "../../api";
+import { CTCInput } from "../../components/CTCInput";
 
 const YEARS = Array.from({ length: 31 }, (_, i) => i.toString());
 const MONTHS = Array.from({ length: 12 }, (_, i) => i.toString());
@@ -45,6 +43,8 @@ interface Candidate {
   contractRole: string;
   cvUploadDate: Date;
   resume_filename?: string;
+  currency?: string;
+  dob?: Date;
 }
 
 interface EditCandidateFormData {
@@ -58,6 +58,8 @@ interface EditCandidateFormData {
   currentCTC: string;
   expectedCTC: string;
   contractRole: string;
+  currency: string;
+  dob: string;
 }
 
 interface EditCandidateFormProps {
@@ -65,6 +67,14 @@ interface EditCandidateFormProps {
   onSave: (updatedCandidate: Candidate) => void;
   onCancel: () => void;
 }
+
+// helper to format Date -> YYYY-MM-DD
+const formatDateForInput = (date?: Date | string) => {
+  if (!date) return "";
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return "";
+  return d.toISOString().split("T")[0];
+};
 
 export function EditCandidateForm({
   candidate,
@@ -112,11 +122,13 @@ export function EditCandidateForm({
     formState: { errors },
     setValue,
     control,
+    watch,
   } = useForm<EditCandidateFormData>({
     defaultValues: {
       name: candidate.name,
       mobile: candidate.mobile,
       email: candidate.email,
+      dob: formatDateForInput(candidate.dob),
       keySkills: initialSkills,
       location: candidate.location,
       totalExperience: candidate.totalExperience,
@@ -127,8 +139,11 @@ export function EditCandidateForm({
         candidate.contractRole === "yes" || candidate.contractRole === "true"
           ? "yes"
           : "no",
+      currency: candidate.currency || "INR",
     },
   });
+
+  const selectedCurrency = watch("currency");
 
   // Keep totalExperience updated when dropdowns change
   useEffect(() => {
@@ -159,12 +174,14 @@ export function EditCandidateForm({
     formData.append("email", data.email);
     formData.append("location", data.location);
     formData.append("contact_no", data.mobile);
+    formData.append("dob", data.dob);
     formData.append("skills", data.keySkills.join(", "));
     formData.append("experience_years", data.totalExperience);
     formData.append("notice_period_days", data.noticePeriod);
     formData.append("current_ctc", data.currentCTC);
     formData.append("expected_ctc", data.expectedCTC);
     formData.append("ready_for_contract", data.contractRole);
+    formData.append("currency", data.currency);
 
     // Only append resume if a new one was selected
     if (selectedFile) {
@@ -188,6 +205,7 @@ export function EditCandidateForm({
         name: apiData.name,
         email: apiData.email,
         mobile: apiData.contact_no,
+        dob: new Date(apiData.dob),
         keySkills: apiData.skills
           ? apiData.skills.split(",").map((s: string) => s.trim())
           : [],
@@ -199,6 +217,7 @@ export function EditCandidateForm({
         contractRole: apiData.ready_for_contract ? "yes" : "no",
         cvUploadDate: new Date(apiData.cv_upload_date),
         resume_filename: apiData.resume_filename,
+        currency: apiData.currency,
       };
 
       onSave(updatedCandidate); // Update parent state
@@ -213,6 +232,14 @@ export function EditCandidateForm({
     }
   };
 
+  const handleMobileInput = (e: React.FormEvent<HTMLInputElement>) => {
+    e.currentTarget.value = e.currentTarget.value.replace(/[^0-9+\s()-]/g, "");
+
+    if (e.currentTarget.value.length > 15) {
+      e.currentTarget.value = e.currentTarget.value.slice(0, 15);
+    }
+  };
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* Personal Information */}
@@ -223,27 +250,50 @@ export function EditCandidateForm({
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="edit-name">Full Name *</Label>
+            <Label htmlFor="edit-name">
+              Full Name <span className="text-red-500">*</span>
+            </Label>
             <Input
               id="edit-name"
               placeholder="Enter full name"
               {...register("name", { required: "Required" })}
               className={errors.name ? "border-red-500" : ""}
             />
+            {errors.name && (
+              <p className="text-red-500 text-sm">Name is required</p>
+            )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="edit-mobile">Mobile Number *</Label>
+            <Label htmlFor="edit-mobile">
+              Mobile Number<span className="text-red-500">*</span>
+            </Label>
             <Input
               id="edit-mobile"
-              placeholder="+1 (555) 000-0000"
-              {...register("mobile", { required: "Required" })}
-              className={errors.mobile ? "border-red-500" : ""}
+              placeholder="+917762XXXXXX"
+              onInput={handleMobileInput}
+              className={`${errors.mobile ? "border-red-500" : ""}`}
+              {...register("mobile", {
+                required: "Mobile number is required",
+                minLength: {
+                  value: 10,
+                  message: "Mobile number must be at least 10 digits",
+                },
+                pattern: {
+                  value: /^[0-9+\s()-]+$/,
+                  message: "Invalid mobile number format",
+                },
+              })}
             />
+            {errors.mobile && (
+              <p className="text-red-500 text-sm">{errors.mobile.message}</p>
+            )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="edit-email">Email Address *</Label>
+            <Label htmlFor="edit-email">
+              Email Address<span className="text-red-500">*</span>
+            </Label>
             <Input
               id="edit-email"
               type="email"
@@ -251,22 +301,58 @@ export function EditCandidateForm({
               {...register("email", { required: "Required" })}
               className={errors.email ? "border-red-500" : ""}
             />
+            {errors.email && (
+              <p className="text-red-500 text-sm">Email is required</p>
+            )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="edit-location">Location *</Label>
+            <Label htmlFor="edit-dob">
+              Date of Birth<span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="edit-dob"
+              type="date"
+              className={`cursor-pointer ${errors.dob ? "border-red-500" : ""}`}
+              onKeyDown={(e) => e.preventDefault()}
+              onClick={(e) => (e.target as HTMLInputElement).showPicker()}
+              {...register("dob", {
+                required: "Required",
+                validate: (value) => {
+                  const selected = new Date(value);
+                  const now = new Date();
+                  return (
+                    selected < now || "Date of birth cannot be in the future"
+                  );
+                },
+              })}
+            />
+            {errors.dob && (
+              <p className="text-red-500 text-sm">Date of birth is required</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="edit-location">
+              Location<span className="text-red-500">*</span>
+            </Label>
             <Input
               id="edit-location"
               placeholder="City, State"
               {...register("location", { required: "Required" })}
               className={errors.location ? "border-red-500" : ""}
             />
+            {errors.location && (
+              <p className="text-red-500 text-sm">Location is required</p>
+            )}
           </div>
         </div>
 
         {/* Skills Selector */}
         <div className="space-y-2">
-          <Label htmlFor="edit-keySkills">Key Skills *</Label>
+          <Label htmlFor="edit-keySkills">
+            Key Skills<span className="text-red-500">*</span>
+          </Label>
           <Controller
             name="keySkills"
             control={control}
@@ -292,7 +378,9 @@ export function EditCandidateForm({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Split Experience Dropdowns */}
           <div className="space-y-2">
-            <Label>Total Experience *</Label>
+            <Label>
+              Total Experience <span className="text-red-500">*</span>
+            </Label>
             <div className="flex gap-2">
               <div className="flex-1">
                 <Select value={expYear} onValueChange={setExpYear}>
@@ -327,7 +415,9 @@ export function EditCandidateForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="edit-noticePeriod">Notice Period *</Label>
+            <Label htmlFor="edit-noticePeriod">
+              Notice Period<span className="text-red-500">*</span>
+            </Label>
             <Controller
               name="noticePeriod"
               control={control}
@@ -351,29 +441,50 @@ export function EditCandidateForm({
             />
           </div>
 
+          {/* currency selector */}
           <div className="space-y-2">
-            <Label htmlFor="edit-currentCTC">Current CTC *</Label>
-            <div className="relative">
-              {/* <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" /> */}
-              <Input
-                id="edit-currentCTC"
-                // className={`pl-10 ${errors.currentCTC ? "border-red-500" : ""}`}
-                {...register("currentCTC", { required: "Required" })}
-              />
-            </div>
+            <Label htmlFor="edit-currency">
+              Currency<span className="text-red-500">*</span>
+            </Label>
+            <Controller
+              name="currency"
+              control={control}
+              rules={{ required: "Required" }}
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Currency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="INR">INR (₹)</SelectItem>
+                    <SelectItem value="USD">USD ($)</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="edit-expectedCTC">Expected CTC *</Label>
-            <div className="relative">
-              {/* <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" /> */}
-              <Input
-                id="edit-expectedCTC"
-                // className={`pl-10 ${errors.currentCTC ? "border-red-500" : ""}`}
-                {...register("expectedCTC", { required: "Required" })}
-              />
-            </div>
-          </div>
+          <div className="hidden md:block"></div>
+
+          {/* Current CTC*/}
+          <CTCInput
+            control={control}
+            name="currentCTC"
+            label={`Current CTC (${selectedCurrency}) *`}
+            error={errors.currentCTC?.message}
+            currency={selectedCurrency}
+            placeholderType="min"
+          />
+
+          {/* Expected CTC */}
+          <CTCInput
+            control={control}
+            name="expectedCTC"
+            label={`Expected CTC (${selectedCurrency}) *`}
+            error={errors.expectedCTC?.message}
+            currency={selectedCurrency}
+            placeholderType="max"
+          />
         </div>
       </div>
 
@@ -385,7 +496,10 @@ export function EditCandidateForm({
         </h3>
 
         <div className="space-y-2">
-          <Label>Are you ready for a Contract role? *</Label>
+          <Label>
+            Are you ready for a Contract role?
+            <span className="text-red-500">*</span>
+          </Label>
           <Controller
             name="contractRole"
             control={control}

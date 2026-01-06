@@ -105,12 +105,17 @@ export const ResultsTable: React.FC<Props> = ({
                     <TableHead>Key Skills</TableHead>
                     <TableHead>Location</TableHead>
                     <TableHead>Experience</TableHead>
-                    <TableHead>Notice Period</TableHead>
-                    <TableHead>Current CTC</TableHead>
-                    {/* <TableHead>Expected CTC</TableHead>
-                    <TableHead>Contract Role</TableHead> */}
+                    {/* <TableHead>Notice Period</TableHead> */}
+                    {/* <TableHead>Current CTC</TableHead>
+                    <TableHead>Expected CTC</TableHead> */}
+                    <TableHead>Contract Role</TableHead>
                     <TableHead>CV Update Date</TableHead>
-                    <TableHead>Actions</TableHead>
+                    <TableHead
+                      style={{ position: "sticky", right: '-1px', zIndex: 50 }}
+                      className="w-[20%] bg-white"
+                    >
+                      Actions
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

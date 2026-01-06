@@ -23,7 +23,9 @@ export const CVUploadSection: React.FC<Props> = ({
         CV/Resume Upload
       </h3>
       <div className="space-y-2">
-        <Label htmlFor="cv">Upload CV/Resume *</Label>
+        <Label htmlFor="cv">
+          Upload CV/Resume <span className="text-red-500">*</span>
+        </Label>
         <p className="text-sm text-slate-500">
           Uploading your CV/Resume will automatically extract and pre-fill your
           personal details to save time. Please review and edit the information

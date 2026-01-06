@@ -21,6 +21,7 @@ interface JobDetailsProps {
   job: Job;
   onClose: () => void;
   onEdit: (job: Job) => void;
+  currency?: string;
 }
 import DOMPurify from "dompurify";
 import { useCopyJobLink } from "./hook/CopyJobLink";
@@ -151,10 +152,10 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
             </div>
             <p>
               {job.min_ctc !== undefined && job.max_ctc !== undefined
-                ? `${job.currency || "INR"} ${job.min_ctc}L - ${job.max_ctc}L`
+                ? `${job.currency || "INR"} ${job.min_ctc} - ${job.max_ctc}`
                 : job.min_ctc !== undefined
-                ? `${job.currency || "INR"} ${job.min_ctc}L+`
-                : `Up to ${job.currency || "INR"} ${job.max_ctc}L`}
+                ? `${job.currency || "INR"} ${job.min_ctc}+`
+                : `Up to ${job.currency || "INR"} ${job.max_ctc}`}
             </p>
           </div>
         )}

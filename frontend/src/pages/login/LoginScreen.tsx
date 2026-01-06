@@ -90,14 +90,12 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
       setIsLoggingIn(false);
       toast.success(`Welcome back, ${loggedInUser.name}!`);
 
-      console.log("Login Successful:", loggedInUser);
       if (onLoginSuccess) onLoginSuccess();
       navigate(from, { replace: true });
     } catch (err: any) {
       setIsLoggingIn(false);
 
-      console.log("Login Error Object:", err);
-
+      
       let msg = "Login failed. Please try again.";
 
       // Check if it's an Axios error with a response from backend

@@ -17,7 +17,10 @@ export const ContractRoleSection: React.FC<Props> = ({ control, errors }) => {
       </h3>
 
       <div className="space-y-2">
-        <Label>Are you ready for a Contract role? *</Label>
+        <Label>
+          Are you ready for a Contract role?{" "}
+          <span className="text-red-500">*</span>
+        </Label>
         <Controller
           name="contractRole"
           control={control}

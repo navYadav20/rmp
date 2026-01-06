@@ -116,7 +116,6 @@ export function CVSearchScreen() {
     params.append("page", page.toString());
     params.append("limit", ITEMS_PER_PAGE.toString());
     try {
-      console.log("Searching with params:", params.toString());
       const response = await api.get(`/applications?${params.toString()}`);
       const mappedData = response.data.data.map(mapApiDataToCandidate);
       setSearchResults(mappedData);

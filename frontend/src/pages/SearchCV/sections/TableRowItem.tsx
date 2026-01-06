@@ -35,19 +35,20 @@ export const TableRowItem: React.FC<Props> = ({
         </div>
       </TableCell>
       <TableCell>
-        <div className="flex flex-wrap gap-1 max-w-[200px]">
-          {candidate.keySkills.slice(0, 6).map((skill, index) => (
+        <div className="flex flex-wrap gap-1 max-w-[200px] max-h-[32px] overflow-hidden">
+          {candidate.keySkills.slice(0, 3).map((skill, index) => (
             <Badge
               key={index}
               variant="secondary"
-              className="text-[10px] px-1 py-0"
+              className="text-[10px] px-1 py-0 max-w-[120px] truncate whitespace-nowrap"
+              title={skill}
             >
               {skill}
             </Badge>
           ))}
-          {candidate.keySkills.length > 6 && (
-            <span className="text-xs text-muted-foreground">
-              +{candidate.keySkills.length - 6}
+          {candidate.keySkills.length > 3 && (
+            <span className="text-xs text-muted-foreground whitespace-nowrap">
+              +{candidate.keySkills.length - 3}
             </span>
           )}
         </div>
@@ -56,11 +57,11 @@ export const TableRowItem: React.FC<Props> = ({
       <TableCell>
         {formatExperience(candidate.totalExperience, candidate.cvUploadDate)}
       </TableCell>
-      <TableCell>
+      {/* <TableCell>
         <Badge variant="outline">
           {formatNoticePeriod(candidate.noticePeriod)}
         </Badge>
-      </TableCell>
+      </TableCell> */}
       {/* <TableCell>
         {parseInt(candidate.currentCTC || "0").toLocaleString()}
       </TableCell>
@@ -75,8 +76,11 @@ export const TableRowItem: React.FC<Props> = ({
         </Badge>
       </TableCell>
       <TableCell>{formatDate(candidate.cvUploadDate)}</TableCell>
-      <TableCell>
-        <div className="flex gap-2">
+      <TableCell
+        style={{ position: "sticky", right: '-1px', zIndex: 40 }}
+        className="w-[20%] bg-white"
+      >
+        <div className="flex gap-2 ">
           <Button
             size="sm"
             variant="outline"

@@ -8,7 +8,7 @@ export const getJobForApplication = async (req: Request, res: Response) => {
 
     //  query the database for specific job
     const sql = `
-      SELECT id, title, job_code, is_published,publish_date, expiry_date 
+      SELECT id, title, job_code, is_published,publish_date, expiry_date, currency 
       FROM jobs 
       WHERE id = ?
     `;
@@ -61,6 +61,7 @@ export const getJobForApplication = async (req: Request, res: Response) => {
         id: job.id,
         title: job.title,
         job_code: job.job_code,
+        currency: job.currency,
       },
     });
   } catch (error: any) {

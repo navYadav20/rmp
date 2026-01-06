@@ -27,6 +27,13 @@ import {
   AlertDialogTitle,
 } from "../../components/ui/alert-dialog";
 import { useCopyJobLink } from "./hook/CopyJobLink";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../../components/ui/card";
+import { Button } from "../../components/ui/button";
 
 interface JobListProps {
   onEdit: (job: Job) => void;
@@ -121,249 +128,254 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1>Job Postings</h1>
-          <p className="text-gray-600 mt-1">
-            {loading ? "Loading..." : `${filteredJobs.length} total jobs`}
-          </p>
-        </div>
-        <button
-          onClick={onAdd}
-          className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-        >
-          <Plus className="w-5 h-5" />
-          Add New Job
-        </button>
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search jobs, skills, location..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-            />
+      <Card>
+        {/* Header */}
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Briefcase className="w-6 h-6" />
+                Job Postings
+              </CardTitle>
+              <p className="text-gray-600 mt-1">
+                {loading ? "Loading..." : `${filteredJobs.length} total jobs`}
+              </p>
+            </div>
+            <Button onClick={onAdd}>
+              <Plus className="w-5 h-5" />
+              Add New Job
+            </Button>
           </div>
+          {/* Filters */}
+          <div className="bg-white rounded-lg border border-gray-200 p-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Search jobs, skills, location..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                />
+              </div>
 
-          <select
-            value={filterCategory}
-            onChange={(e) => setFilterCategory(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-          >
-            <option value="">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat as string}>
-                {cat}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-          >
-            <option value="">All Types</option>
-            {types.map((type) => (
-              <option key={type} value={type as string}>
-                {type}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filterPublished}
-            onChange={(e) => setFilterPublished(e.target.value)}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-          >
-            <option value="all">All Status</option>
-            <option value="published">Published</option>
-            <option value="draft">Draft</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Jobs Grid */}
-      <div className="grid grid-cols-1 gap-4">
-        {filteredJobs.length === 0 ? (
-          <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
-            <Briefcase className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-500">
-              {loading ? "Loading jobs..." : "No jobs found"}
-            </p>
-            {!loading && (
-              <button
-                onClick={onAdd}
-                className="mt-4 text-indigo-600 hover:text-indigo-700"
+              <select
+                value={filterCategory}
+                onChange={(e) => setFilterCategory(e.target.value)}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
               >
-                Create your first job posting
-              </button>
-            )}
+                <option value="">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat as string}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterType}
+                onChange={(e) => setFilterType(e.target.value)}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              >
+                <option value="">All Types</option>
+                {types.map((type) => (
+                  <option key={type} value={type as string}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={filterPublished}
+                onChange={(e) => setFilterPublished(e.target.value)}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              >
+                <option value="all">All Status</option>
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
+            </div>
           </div>
-        ) : (
-          filteredJobs.map((job) => (
-            <div
-              key={job.id}
-              className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start gap-3 mb-3">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="truncate font-medium text-lg text-gray-900">
-                          {job.title}
-                        </h3>
-                        {job.job_code && (
-                          <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-medium">
-                            {job.job_code}
-                          </span>
+        </CardHeader>
+        <CardContent>
+          {/* Jobs Grid */}
+          <div className="grid grid-cols-1 gap-4">
+            {filteredJobs.length === 0 ? (
+              <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
+                <Briefcase className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                <p className="text-gray-500">
+                  {loading ? "Loading jobs..." : "No jobs found"}
+                </p>
+                {!loading && (
+                  <button
+                    onClick={onAdd}
+                    className="mt-4 text-indigo-600 hover:text-indigo-700"
+                  >
+                    Create your first job posting
+                  </button>
+                )}
+              </div>
+            ) : (
+              filteredJobs.map((job) => (
+                <div
+                  key={job.id}
+                  className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md transition-shadow"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start gap-3 mb-3">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="truncate font-medium text-lg text-gray-900">
+                              {job.title}
+                            </h3>
+                            {job.job_code && (
+                              <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-medium">
+                                {job.job_code}
+                              </span>
+                            )}
+                            {Boolean(job.is_published) ? (
+                              <span className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">
+                                Published
+                              </span>
+                            ) : (
+                              <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-medium">
+                                Draft
+                              </span>
+                            )}
+                            {isJobActive(job) ? (
+                              <span className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">
+                                Active
+                              </span>
+                            ) : (
+                              <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-medium">
+                                Inactive
+                              </span>
+                            )}
+                          </div>
+                          {job.short_description && (
+                            <p className="text-gray-600 text-sm line-clamp-2">
+                              {job.short_description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-4 text-sm text-gray-00 mb-3">
+                        {job.location_city && (
+                          <div className="flex items-center gap-1">
+                            <MapPin className="w-4 h-4" />
+                            <span>
+                              {job.location_city}
+                              {Boolean(job.is_remote_allowed) && " (Remote OK)"}
+                            </span>
+                          </div>
                         )}
-                        {Boolean(job.is_published) ? (
-                          <span className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">
-                            Published
-                          </span>
-                        ) : (
-                          <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-medium">
-                            Draft
-                          </span>
+                        {job.employment_type && (
+                          <div className="flex items-center gap-1">
+                            <Briefcase className="w-4 h-4" />
+                            <span>{job.employment_type}</span>
+                          </div>
                         )}
-                        {isJobActive(job) ? (
-                          <span className="px-2 py-1 bg-green-100 text-green-700 rounded text-xs font-medium">
-                            Active
-                          </span>
-                        ) : (
-                          <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-medium">
-                            Inactive
-                          </span>
+                        {(job.min_experience !== undefined ||
+                          job.max_experience !== undefined) && (
+                          <div className="flex items-center gap-1">
+                            <Clock className="w-4 h-4" />
+                            <span>
+                              {job.min_experience !== undefined &&
+                              job.max_experience !== undefined
+                                ? `${job.min_experience}-${job.max_experience} yrs`
+                                : job.min_experience !== undefined
+                                ? `${job.min_experience}+ yrs`
+                                : `Up to ${job.max_experience} yrs`}
+                            </span>
+                          </div>
+                        )}
+                        {(job.min_ctc !== undefined ||
+                          job.max_ctc !== undefined) && (
+                          <div className="flex items-center gap-1">
+                            {/* <DollarSign className="w-4 h-4" /> */}
+                            <span>
+                              {job.min_ctc !== undefined &&
+                              job.max_ctc !== undefined
+                                ? `${job.currency || "INR"} ${job.min_ctc} - ${
+                                    job.max_ctc
+                                  }`
+                                : job.min_ctc !== undefined
+                                ? `${job.currency || "INR"} ${job.min_ctc}+`
+                                : `Up to ${job.currency || "INR"} ${
+                                    job.max_ctc
+                                  }`}
+                            </span>
+                          </div>
                         )}
                       </div>
-                      {job.short_description && (
-                        <p className="text-gray-600 text-sm line-clamp-2">
-                          {job.short_description}
-                        </p>
+
+                      {job.skills &&
+                        Array.isArray(job.skills) &&
+                        job.skills.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {job.skills.slice(0, 5).map((skill, index) => (
+                              <span
+                                key={index}
+                                className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 rounded-full text-sm font-medium"
+                              >
+                                {skill}
+                              </span>
+                            ))}
+                            {job.skills.length > 5 && (
+                              <span className="px-2.5 py-0.5 bg-gray-50 text-gray-600 rounded-full text-sm font-medium">
+                                +{job.skills.length - 5} more
+                              </span>
+                            )}
+                          </div>
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {isJobActive(job) && Boolean(job.is_published) && (
+                        <button
+                          onClick={() => copyLink(job.id!)}
+                          className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                          title="Copy Job Link"
+                        >
+                          {copiedId === job.id ? (
+                            <Check className="w-5 h-5 text-green-600" />
+                          ) : (
+                            <Copy className="w-5 h-5" />
+                          )}
+                        </button>
                       )}
+                      <button
+                        onClick={() => onView(job)}
+                        className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                        title="View Details"
+                      >
+                        <Eye className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={() => onEdit(job)}
+                        className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                        title="Edit Job"
+                      >
+                        <Edit2 className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={() => openDeleteDialog(job)}
+                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Delete Job"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
                     </div>
                   </div>
-
-                  <div className="flex flex-wrap gap-4 text-sm text-gray-00 mb-3">
-                    {job.location_city && (
-                      <div className="flex items-center gap-1">
-                        <MapPin className="w-4 h-4" />
-                        <span>
-                          {job.location_city}
-                          {Boolean(job.is_remote_allowed) && " (Remote OK)"}
-                        </span>
-                      </div>
-                    )}
-                    {job.employment_type && (
-                      <div className="flex items-center gap-1">
-                        <Briefcase className="w-4 h-4" />
-                        <span>{job.employment_type}</span>
-                      </div>
-                    )}
-                    {(job.min_experience !== undefined ||
-                      job.max_experience !== undefined) && (
-                      <div className="flex items-center gap-1">
-                        <Clock className="w-4 h-4" />
-                        <span>
-                          {job.min_experience !== undefined &&
-                          job.max_experience !== undefined
-                            ? `${job.min_experience}-${job.max_experience} yrs`
-                            : job.min_experience !== undefined
-                            ? `${job.min_experience}+ yrs`
-                            : `Up to ${job.max_experience} yrs`}
-                        </span>
-                      </div>
-                    )}
-                    {(job.min_ctc !== undefined ||
-                      job.max_ctc !== undefined) && (
-                      <div className="flex items-center gap-1">
-                        {/* <DollarSign className="w-4 h-4" /> */}
-                        <span>
-                          {job.min_ctc !== undefined &&
-                          job.max_ctc !== undefined
-                            ? `${job.currency || "INR"} ${job.min_ctc}L - ${
-                                job.max_ctc
-                              }L`
-                            : job.min_ctc !== undefined
-                            ? `${job.currency || "INR"} ${job.min_ctc}L+`
-                            : `Up to ${job.currency || "INR"} ${job.max_ctc}L`}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {job.skills &&
-                    Array.isArray(job.skills) &&
-                    job.skills.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {job.skills.slice(0, 5).map((skill, index) => (
-                          <span
-                            key={index}
-                            className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 rounded-full text-sm font-medium"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                        {job.skills.length > 5 && (
-                          <span className="px-2.5 py-0.5 bg-gray-50 text-gray-600 rounded-full text-sm font-medium">
-                            +{job.skills.length - 5} more
-                          </span>
-                        )}
-                      </div>
-                    )}
                 </div>
-
-                <div className="flex items-center gap-2">
-                  {isJobActive(job) && Boolean(job.is_published) && (
-                    <button
-                      onClick={() => copyLink(job.id!)}
-                      className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                      title="Copy Job Link"
-                    >
-                      {copiedId === job.id ? (
-                        <Check className="w-5 h-5 text-green-600" />
-                      ) : (
-                        <Copy className="w-5 h-5" />
-                      )}
-                    </button>
-                  )}
-                  <button
-                    onClick={() => onView(job)}
-                    className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                    title="View Details"
-                  >
-                    <Eye className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={() => onEdit(job)}
-                    className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                    title="Edit Job"
-                  >
-                    <Edit2 className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={() => openDeleteDialog(job)}
-                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Delete Job"
-                  >
-                    <Trash2 className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-
+              ))
+            )}
+          </div>
+        </CardContent>
+      </Card>
       {/* Delete Confirmation Dialog */}
       <AlertDialog
         open={isDeleteDialogOpen}

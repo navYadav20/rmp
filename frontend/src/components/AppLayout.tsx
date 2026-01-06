@@ -2,7 +2,7 @@
 import React from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { LogOut } from "lucide-react";
+import { Briefcase, LogOut, Search, UserPlus, Users } from "lucide-react";
 import { Button } from "./ui/button";
 
 const AppLayout: React.FC = () => {
@@ -12,76 +12,87 @@ const AppLayout: React.FC = () => {
     await logout();
   };
 
-  const linkBase = "px-3 py-2 text-sm font-medium rounded-md transition-colors";
+  const linkBase = "px-3 py-2 text-sm font-medium rounded-md transition-colors flex items-center gap-2";
   const linkInactive = "text-slate-600 hover:bg-slate-100 hover:text-slate-900";
   const linkActive = "bg-blue-600 text-white";
   const isAdmin = user?.role?.toLowerCase() === "admin";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-12 px-4">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-white to-slate-50">
+      {/* Header (sticky) - ensure it sits in the viewport's scroll container (no ancestor should clip/transform it) */}
+      <div className="w-full sticky top-0 left-0 right-0 z-50 bg-white/75 backdrop-blur-sm shadow-sm border-b">
         {/* Header */}
-        <header className="flex items-center justify-between px-6 py-3 border-b bg-white">
-          <div className="flex items-center gap-4">
-            <span className="text-lg font-semibold">Axim-RMS Panel</span>
+        {/* Using fixed positioning provides more consistent behavior across browsers; if you prefer sticky, we can revert */}
+        <header>
+          <div className="max-w-7xl mx-auto w-full flex items-center justify-between px-4 py-3">
+            <div className="flex items-center gap-4">
+              <div className="elementor-widget-container">
+                <img width="40" height="25" src="https://aximdigitech.com/wp-content/uploads/2025/10/Digitech-1-e1760853971818.png" className="attachment-large size-large wp-image-3272" alt="" />
+              </div>
+              <span className="text-lg font-semibold">Axim-RMS Panel</span>
 
-            <nav className="flex items-center gap-2">
-              <NavLink
-                to="/search-cvs"
-                className={({ isActive }) =>
-                  `${linkBase} ${isActive ? linkActive : linkInactive}`
-                }
-              >
-                Search CV&apos;s
-              </NavLink>
-
-              <NavLink
-                to="/submit-application"
-                className={({ isActive }) =>
-                  `${linkBase} ${isActive ? linkActive : linkInactive}`
-                }
-              >
-                Submit Application
-              </NavLink>
-
-              <NavLink
-                to="/job-posting"
-                className={({ isActive }) =>
-                  `${linkBase} ${isActive ? linkActive : linkInactive}`
-                }
-              >
-                Job Posting
-              </NavLink>
-
-              {isAdmin && (
+              <nav className="flex items-center gap-2">
                 <NavLink
-                  to="/user-management"
+                  to="/search-cvs"
                   className={({ isActive }) =>
                     `${linkBase} ${isActive ? linkActive : linkInactive}`
                   }
                 >
-                  User Management
+                  <Search className="w-4 h-4" />
+                  Search CVs
                 </NavLink>
-              )}
-            </nav>
-          </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-slate-600">
-              {user?.name || user?.email}
-            </span>
-            <Button variant="outline" size="sm" onClick={handleLogout}>
-              <LogOut className="w-4 h-4 mr-2" />
-              Logout
-            </Button>
+                <NavLink
+                  to="/submit-application"
+                  className={({ isActive }) =>
+                    `${linkBase} ${isActive ? linkActive : linkInactive}`
+                  }
+                >
+                  <UserPlus className="w-4 h-4" />
+                  Submit Application
+                </NavLink>
+
+                <NavLink
+                  to="/job-posting"
+                  className={({ isActive }) =>
+                    `${linkBase} ${isActive ? linkActive : linkInactive}`
+                  }
+                >
+                  <Briefcase className="w-4 h-4" />
+                  Job Postings
+                </NavLink>
+
+                {isAdmin && (
+                  <NavLink
+                    to="/user-management"
+                    className={({ isActive }) =>
+                      `${linkBase} ${isActive ? linkActive : linkInactive}`
+                    }
+                  >
+                    <Users className="w-4 h-4" />
+                    User Management
+                  </NavLink>
+                )}
+              </nav>
+            </div>
+
+            <div className="flex items-center gap-2 md:gap-3 ml-auto">
+              <span className="text-sm text-slate-600">{user?.name || user?.email}</span>
+              <Button variant="outline" size="sm" onClick={handleLogout}>
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
+              </Button>
+            </div>
           </div>
         </header>
-
-        {/* Main content */}
-        <main className="flex-1 p-6">
-          <Outlet />
-        </main>
       </div>
+
+      {/* Main content: add top padding to prevent content being hidden under the sticky header */}
+      <main className="flex-1 pt-12 md:pt-16">
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          <Outlet />
+        </div>
+      </main>
     </div>
   );
 };

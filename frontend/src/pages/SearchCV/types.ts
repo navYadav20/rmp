@@ -14,6 +14,8 @@ export interface Candidate {
   contractRole: string;
   cvUploadDate: Date;
   resume_filename?: string;
+  currency?: string;
+  dob?: Date;
 }
 
 export type Filters = {
@@ -47,6 +49,8 @@ export const mapApiDataToCandidate = (apiData: any): Candidate => {
     contractRole: apiData.ready_for_contract ? "yes" : "no",
     cvUploadDate: new Date(apiData.cv_upload_date),
     resume_filename: apiData.resume_filename,
+    currency: apiData.currency,
+    dob: apiData.dob ? new Date(apiData.dob) : undefined,
   };
 };
 
@@ -64,7 +68,7 @@ export const formatExperience = (
     baseMonths = Math.round(val * 12);
   }
 
-  // 2. Calculate Time Passed since Upload
+  // Calculate Time Passed since Upload
   let extraMonths = 0;
   if (uploadDateInput) {
     const uploadDate = new Date(uploadDateInput);
@@ -82,13 +86,12 @@ export const formatExperience = (
     }
   }
 
-  // 3. Combine Base + Extra
-  // Ensure we don't have negative added experience (unlikely but safe)
+  //  Combine Base + Extra
   const totalMonths = baseMonths + (extraMonths > 0 ? extraMonths : 0);
 
   if (totalMonths <= 0) return "Fresher";
 
-  // 4. Convert back to "X yr, Y mo"
+  //  Convert back to "X yr, Y mo"
   const years = Math.floor(totalMonths / 12);
   const months = totalMonths % 12;
 

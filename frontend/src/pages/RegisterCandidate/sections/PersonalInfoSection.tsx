@@ -32,7 +32,9 @@ export const PersonalInfoSection: React.FC<Props> = ({
       </h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="name">Full Name *</Label>
+          <Label htmlFor="name">
+            Full Name <span className="text-red-500">*</span>
+          </Label>
           <Input
             id="name"
             placeholder="Enter your full name"
@@ -45,7 +47,9 @@ export const PersonalInfoSection: React.FC<Props> = ({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="mobile">Mobile Number *</Label>
+          <Label htmlFor="mobile">
+            Mobile Number <span className="text-red-500">*</span>
+          </Label>
           <div className="relative">
             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <Input
@@ -72,7 +76,9 @@ export const PersonalInfoSection: React.FC<Props> = ({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="email">Email Address *</Label>
+          <Label htmlFor="email">
+            Email Address <span className="text-red-500">*</span>
+          </Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <Input
@@ -94,8 +100,51 @@ export const PersonalInfoSection: React.FC<Props> = ({
           )}
         </div>
 
+        {/* dob */}
         <div className="space-y-2">
-          <Label htmlFor="location">Location *</Label>
+          <Label htmlFor="dob">
+            Date of Birth <span className="text-red-500">*</span>
+          </Label>
+          <div className="relative">
+            <Input
+              id="dob"
+              type="date"
+              className={`cursor-pointer ${errors.dob ? "border-red-500" : ""}`}
+              onKeyDown={(e) => e.preventDefault()}
+              onClick={(e) => (e.target as HTMLInputElement).showPicker()}
+              {...register("dob", {
+                required: "DOB is required",
+                validate: (value) => {
+                  const selected = new Date(value);
+                  const now = new Date();
+                  if (selected >= now) {
+                    return "DOB must be in the past";
+                  }
+                  let age = now.getFullYear() - selected.getFullYear();
+                  const monthDiff = now.getMonth() - selected.getMonth();
+                  if (
+                    monthDiff < 0 ||
+                    (monthDiff === 0 && now.getDate() < selected.getDate())
+                  ) {
+                    age--;
+                  }
+                  if (age < 18) {
+                    return "You must be at least 18 years old";
+                  }
+                  return true;
+                },
+              })}
+            />
+          </div>
+          {errors.dob && (
+            <p className="text-red-500 text-sm">{errors.dob.message}</p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="location">
+            Location <span className="text-red-500">*</span>
+          </Label>
           <div className="relative">
             <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <Input
@@ -114,7 +163,9 @@ export const PersonalInfoSection: React.FC<Props> = ({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="keySkills">Key Skills *</Label>
+        <Label htmlFor="keySkills">
+          Key Skills <span className="text-red-500">*</span>
+        </Label>
         <Controller
           name="keySkills"
           control={control}

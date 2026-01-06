@@ -40,31 +40,29 @@ export function Jobs() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        {viewMode === "list" && (
-          <JobList onAdd={handleAdd} onEdit={handleEdit} onView={handleView} />
-        )}
+    <div className="max-w-7xl mx-auto">
+      {viewMode === "list" && (
+        <JobList onAdd={handleAdd} onEdit={handleEdit} onView={handleView} />
+      )}
 
-        {(viewMode === "add" || viewMode === "edit") && (
-          <JobForm
-            job={selectedJob}
-            onSave={handleSave}
-            onCancel={handleCancel}
-          />
-        )}
+      {(viewMode === "add" || viewMode === "edit") && (
+        <JobForm
+          job={selectedJob}
+          onSave={handleSave}
+          onCancel={handleCancel}
+        />
+      )}
 
-        {viewMode === "details" && selectedJob && (
-          <JobDetails
-            job={selectedJob}
-            onClose={handleCancel}
-            onEdit={(job) => {
-              setSelectedJob(job);
-              setViewMode("edit");
-            }}
-          />
-        )}
-      </div>
+      {viewMode === "details" && selectedJob && (
+        <JobDetails
+          job={selectedJob}
+          onClose={handleCancel}
+          onEdit={(job) => {
+            setSelectedJob(job);
+            setViewMode("edit");
+          }}
+        />
+      )}
     </div>
   );
 }
