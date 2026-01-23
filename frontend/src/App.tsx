@@ -10,6 +10,7 @@ import { Jobs } from "./pages/jobs/Jobs";
 import NotFound from "./pages/NotFound.jsx";
 import AppLayout from "./components/AppLayout.js";
 import { Toaster } from "./components/ui/sonner";
+import { PublicJobPage } from "./pages/PublicApplication/PublicJobPage";
 
 // admin route guard
 const AdminRoute = () => {
@@ -39,7 +40,8 @@ const App = () => {
     <>
       <Routes>
         {/* public route for candidates */}
-        <Route path="/submit-job" element={<JobSeekerForm />} />
+        {/* <Route path="/submit-job" element={<JobSeekerForm />} /> */}
+        <Route path="/submit-job" element={<PublicJobPage />} />
 
         {/* Root redirect */}
         <Route

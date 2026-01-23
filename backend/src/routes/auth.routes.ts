@@ -6,7 +6,7 @@ import {
   sendOtp,
   verifyOtp,
 } from "../controllers/auth.controller";
-import { authenticateToken } from "../middleware/auth.middleware";
+import { authenticateToken,requireAdmin } from "../middleware/auth.middleware";
 
 const router = Router();
 
@@ -15,7 +15,7 @@ router.post("/login", loginUser);
 
 // Protected Routes
 router.get("/me", authenticateToken, getMe);
-router.post("/register", authenticateToken, registerUser); 
+router.post("/register", authenticateToken,requireAdmin, registerUser); 
 
 // OTP Routes
 router.post("/send-otp", sendOtp);

@@ -4,10 +4,10 @@ import { RowDataPacket } from "mysql2";
 export const searchSkillsInDb = async (query: string) => {
   // if (!query) {
   //   const sql = `
-  //     SELECT id, name, category, synonyms 
-  //     FROM skills 
-  //     WHERE is_active = 1 
-  //     ORDER BY popularity DESC, name ASC 
+  //     SELECT id, name, category, synonyms
+  //     FROM skills
+  //     WHERE is_active = 1
+  //     ORDER BY popularity DESC, name ASC
   //     LIMIT 5
   //   `;
   //   const [rows] = await pool.query<RowDataPacket[]>(sql);
@@ -40,4 +40,10 @@ export const searchSkillsInDb = async (query: string) => {
   ]);
 
   return rows;
+};
+
+export const getAllSkillsFromDb = async () => {
+  const sql = `SELECT name FROM skills WHERE is_active = 1`;
+  const [rows] = await pool.query<RowDataPacket[]>(sql);
+  return rows.map((r) => r.name);
 };

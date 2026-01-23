@@ -26,6 +26,8 @@ import {
 } from "../../../components/ui/card";
 import { Filters } from "../types";
 import { SkillsSelector } from "../../../components/SkillsSelector";
+import { ApplicationNoSelector } from "../../../components/ApplicationNoSelector";
+import { JobCodeSelector } from "../../../components/JobCodeSelector";
 
 interface Props {
   filters: Filters;
@@ -164,6 +166,26 @@ export const FilterSection: React.FC<Props> = ({
                 <SelectItem value="no">No</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="application_no">Application No.</Label>
+            <ApplicationNoSelector
+              value={
+                filters.application_no ? filters.application_no.split(",") : []
+              }
+              onChange={(selectedApps) =>
+                update({ application_no: selectedApps.join(",") })
+              }
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="job_code">Job Code</Label>
+            <JobCodeSelector
+              value={filters.job_code ? filters.job_code.split(",") : []}
+              onChange={(vals) => update({ job_code: vals.join(",") })}
+            />
           </div>
 
           <div className="space-y-2">

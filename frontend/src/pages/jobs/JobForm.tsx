@@ -58,7 +58,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
   // state for form data
   const [formData, setFormData] = useState({
     title: "",
-    job_code: "",
+    // job_code: "",
     short_description: "",
     description: "",
     employment_type: "",
@@ -92,7 +92,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
       setFormData({
         ...formData,
         title: job.title || "",
-        job_code: job.job_code || "",
+        // job_code: job.job_code || "",
         short_description: job.short_description || "",
         description: job.description || "",
         employment_type: job.employment_type || "",
@@ -200,7 +200,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
   const validate = () => {
     const newErrors: Record<string, string> = {};
     if (!formData.title.trim()) newErrors.title = "Job title is required";
-    if (!formData.job_code.trim()) newErrors.job_code = "Job code is required";
+    // if (!formData.job_code.trim()) newErrors.job_code = "Job code is required";
     if (!formData.category.trim()) newErrors.category = "Category is required";
     if (!formData.short_description.trim())
       newErrors.short_description = "Short description is required";
@@ -367,7 +367,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
                   )}
                 </div>
 
-                <div>
+                {/* <div>
                   <label className="block mb-2">
                     Job Code <span className="text-red-500">*</span>
                   </label>
@@ -386,7 +386,7 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
                       {errors.job_code}
                     </p>
                   )}
-                </div>
+                </div> */}
 
                 <div>
                   <label className="block mb-2">
@@ -441,8 +441,9 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
                 </div>
 
                 <div className="md:col-span-2">
+                  {/* Full description ->candidate’s Profile */}
                   <label className="block mb-2">
-                    Full Description <span className="text-red-500">*</span>
+                    Candidate's Profile <span className="text-red-500">*</span>
                   </label>
                   <textarea
                     name="description"
@@ -799,10 +800,11 @@ export function JobForm({ job, onSave, onCancel }: JobFormProps) {
               <h2 className="text-lg font-semibold mb-4">
                 Additional Information
               </h2>
+              {/* Responsibilities -> Job Profile */}
               <div className="space-y-4">
                 <div>
                   <label className="block mb-2">
-                    Responsibilities <span className="text-red-500">*</span>
+                    Job Profile <span className="text-red-500">*</span>
                   </label>
                   <textarea
                     name="responsibilities"

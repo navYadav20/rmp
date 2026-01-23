@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import {
   Search,
   Plus,
-  Edit2,
+  Edit,
   Trash2,
   Eye,
   MapPin,
@@ -12,6 +12,7 @@ import {
   DollarSign,
   Copy,
   Check,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import api from "../../api";
@@ -34,6 +35,7 @@ import {
   CardTitle,
 } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
+import { useNavigate } from "react-router-dom";
 
 interface JobListProps {
   onEdit: (job: Job) => void;
@@ -42,6 +44,7 @@ interface JobListProps {
 }
 
 export function JobList({ onEdit, onAdd, onView }: JobListProps) {
+  const navigate = useNavigate();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -52,6 +55,11 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [jobToDelete, setJobToDelete] = useState<Job | null>(null);
   const { copyLink, copiedId } = useCopyJobLink();
+
+  const truncateTitle = (title: string) => {
+    const limit = 65;
+    return title.length > limit ? title.substring(0, limit) + "..." : title;
+  };
 
   //  fetch jobs from backend
   const fetchJobs = async () => {
@@ -227,8 +235,8 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
                       <div className="flex items-start gap-3 mb-3">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
-                            <h3 className="truncate font-medium text-lg text-gray-900">
-                              {job.title}
+                            <h3 className="truncate font-medium text-lg text-gray-900" title={job.title}>
+                              {truncateTitle(job.title)}
                             </h3>
                             {job.job_code && (
                               <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs font-medium">
@@ -334,10 +342,26 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
                     </div>
 
                     <div className="flex items-center gap-2">
+                      {job.job_code && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          // className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                          onClick={() => {
+                            navigate(`/search-cvs?job_code=${job.job_code}`);
+                          }}
+                          title="View Applicants"
+                        >
+                          <Users className="w-5 h-5 mr-2" />
+                          {job.applicant_count || 0} Applicants
+                        </Button>
+                      )}
                       {isJobActive(job) && Boolean(job.is_published) && (
-                        <button
+                        <Button
+                          size="sm"
+                          variant="outline"
                           onClick={() => copyLink(job.id!)}
-                          className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                          // className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                           title="Copy Job Link"
                         >
                           {copiedId === job.id ? (
@@ -345,29 +369,35 @@ export function JobList({ onEdit, onAdd, onView }: JobListProps) {
                           ) : (
                             <Copy className="w-5 h-5" />
                           )}
-                        </button>
+                        </Button>
                       )}
-                      <button
+                      <Button
+                        size="sm"
+                        variant="outline"
                         onClick={() => onView(job)}
-                        className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                        // className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                         title="View Details"
                       >
                         <Eye className="w-5 h-5" />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
                         onClick={() => onEdit(job)}
-                        className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                        // className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                         title="Edit Job"
                       >
-                        <Edit2 className="w-5 h-5" />
-                      </button>
-                      <button
+                        <Edit className="w-5 h-5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
                         onClick={() => openDeleteDialog(job)}
-                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        // className="p-2 text-black-600 hover:bg-gray-100 rounded-lg transition-colors"
                         title="Delete Job"
                       >
                         <Trash2 className="w-5 h-5" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>

@@ -35,12 +35,14 @@ import {
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import api from "../../api";
+import { Candidate as DomainCandidate } from "./types";
 
-interface Candidate {
+interface ImportCandidate {
   id: string;
   name: string;
   email: string;
   mobile: string;
+  dob: string;
   keySkills: string[];
   location: string;
   totalExperience: string;
@@ -54,7 +56,7 @@ interface Candidate {
 interface ImportDataDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onImport: (candidates: Candidate[]) => void;
+  onImport: (candidates: DomainCandidate[]) => void;
 }
 
 interface ColumnMapping {
@@ -72,7 +74,7 @@ export function ImportDataDialog({
   const [excelColumns, setExcelColumns] = useState<string[]>([]);
   const [columnMapping, setColumnMapping] = useState<ColumnMapping>({});
   const [mappedPreviewData, setMappedPreviewData] = useState<
-    Partial<Candidate>[]
+    Partial<ImportCandidate>[]
   >([]);
   const [fileName, setFileName] = useState("");
 
@@ -82,6 +84,7 @@ export function ImportDataDialog({
     { key: "email", label: "Email Address", required: true },
     { key: "mobile", label: "Mobile Number", required: true },
     { key: "location", label: "Location", required: true },
+    { key: "dob", label: "Date of Birth", required: true },
     { key: "keySkills", label: "Key Skills", required: true },
     { key: "totalExperience", label: "Total Experience", required: true },
     { key: "noticePeriod", label: "Notice Period", required: true },
@@ -89,6 +92,41 @@ export function ImportDataDialog({
     { key: "expectedCTC", label: "Expected CTC", required: true },
     { key: "contractRole", label: "Contract Role", required: true },
   ];
+
+const formatExcelDate = (value: any): string => {
+  if (!value) return "";
+
+  let dateObj: Date | null = null;
+
+  // case 1: Excel Serial Number (e.g., 44562)
+  if (typeof value === "number") {
+    dateObj = new Date(Math.round((value - 25569) * 86400 * 1000));
+  } 
+  // case 2: String Date
+  else if (typeof value === "string") {
+    // check if format is DD-MM-YYYY or DD/MM/YYYY
+    const ddmmyyyyRegex = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/;
+    const match = value.match(ddmmyyyyRegex);
+
+    if (match) {
+      const day = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10) - 1; 
+      const year = parseInt(match[3], 10);
+      dateObj = new Date(year, month, day);
+    } else {
+      dateObj = new Date(value);
+    }
+  }
+
+  if (dateObj && !isNaN(dateObj.getTime())) {
+    const yyyy = dateObj.getFullYear();
+    const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const dd = String(dateObj.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  return ""; 
+};
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -171,7 +209,7 @@ export function ImportDataDialog({
 
     // Map Excel data to database format
     const mapped = excelData.map((row) => {
-      const mappedRow: Partial<Candidate> = {};
+      const mappedRow: Partial<ImportCandidate> = {};
 
       Object.entries(columnMapping).forEach(([dbKey, excelCol]) => {
         const value = row[excelCol];
@@ -191,8 +229,10 @@ export function ImportDataDialog({
             normalized === "yes" || normalized === "true" || normalized === "1"
               ? "yes"
               : "no";
-        } else {
-          mappedRow[dbKey as keyof Candidate] = value?.toString() || "";
+        } else if (dbKey === "dob") {
+          mappedRow.dob = formatExcelDate(value);
+        }else {
+          mappedRow[dbKey as keyof ImportCandidate] = value?.toString() || "";
         }
       });
 
@@ -206,10 +246,11 @@ export function ImportDataDialog({
   const handleImport = async () => {
     setIsImporting(true);
     // Convert mapped data to full Candidate objects
-    const candidates = mappedPreviewData.map((data) => ({
+    const candidatesForBackend = mappedPreviewData.map((data) => ({
       name: data.name || "",
       email: data.email || "",
       mobile: data.mobile || "",
+      dob: data.dob || "",
       keySkills: data.keySkills || [],
       location: data.location || "",
       totalExperience: data.totalExperience || "",
@@ -222,7 +263,7 @@ export function ImportDataDialog({
 
     try {
       const response = await api.post("applications/bulk-import", {
-        candidates,
+        candidates: candidatesForBackend,
       });
       toast.success(response.data.message || "Import successful!");
       onImport([]);
@@ -256,6 +297,7 @@ export function ImportDataDialog({
         "Email Address": "john.23@gmail.com",
         "Mobile Number": "+917726XXXXXX",
         Location: "New delhi",
+        "Date of Birth": "16-03-2000",
         "Key Skills": "React, TypeScript, Node.js",
         "Total Experience": "Fresher",
         "Notice Period": "30 days",
@@ -268,6 +310,7 @@ export function ImportDataDialog({
         "Email Address": "jane.smith@email.com",
         "Mobile Number": "1 555-0102",
         Location: "Bengaluru",
+        "Date of Birth": "22-11-2002", // DD-MM-YYYY
         "Key Skills": "Python, Django, PostgreSQL",
         "Total Experience": "13 yr, 11 mo",
         "Notice Period": "Immediate",
@@ -405,7 +448,7 @@ export function ImportDataDialog({
                   <ArrowRight className="w-4 h-4 text-slate-400 mx-auto" />
                   <Select
                     value={columnMapping[dbField.key] || "unmapped"}
-                    onValueChange={(value) =>
+                    onValueChange={(value: string) =>
                       handleMappingChange(dbField.key, value)
                     }
                   >
@@ -456,8 +499,9 @@ export function ImportDataDialog({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
                     <TableHead>Mobile</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>DOB</TableHead>
                     <TableHead>Location</TableHead>
                     <TableHead>Skills</TableHead>
                     <TableHead>Experience</TableHead>
@@ -471,8 +515,9 @@ export function ImportDataDialog({
                   {mappedPreviewData.slice(0, 10).map((candidate, index) => (
                     <TableRow key={index}>
                       <TableCell>{candidate.name}</TableCell>
-                      <TableCell>{candidate.email}</TableCell>
                       <TableCell>{candidate.mobile}</TableCell>
+                      <TableCell>{candidate.email}</TableCell>
+                      <TableCell>{candidate.dob}</TableCell>
                       <TableCell>{candidate.location}</TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">

@@ -12,7 +12,8 @@ const AppLayout: React.FC = () => {
     await logout();
   };
 
-  const linkBase = "px-3 py-2 text-sm font-medium rounded-md transition-colors flex items-center gap-2";
+  const linkBase =
+    "px-3 py-2 text-sm font-medium rounded-md transition-colors flex items-center gap-2";
   const linkInactive = "text-slate-600 hover:bg-slate-100 hover:text-slate-900";
   const linkActive = "bg-blue-600 text-white";
   const isAdmin = user?.role?.toLowerCase() === "admin";
@@ -27,9 +28,24 @@ const AppLayout: React.FC = () => {
           <div className="max-w-7xl mx-auto w-full flex items-center justify-between px-4 py-3">
             <div className="flex items-center gap-4">
               <div className="elementor-widget-container">
-                <img width="40" height="25" src="https://aximdigitech.com/wp-content/uploads/2025/10/Digitech-1-e1760853971818.png" className="attachment-large size-large wp-image-3272" alt="" />
+                <img
+                  width="55"
+                  height="33"
+                  src="https://aximdigitech.com/wp-content/uploads/2025/10/Digitech-1-e1760853971818.png"
+                  className="attachment-large size-large wp-image-3272"
+                  alt=""
+                />
               </div>
-              <span className="text-lg font-semibold">Axim-RMS Panel</span>
+              <div className="elementor-widget-container">
+                <img
+                  width="135"
+                  height="75"
+                  src="https://aximdigitech.com/wp-content/uploads/2025/10/Digitech-1-1.png"
+                  className="attachment-large size-large wp-image-3273"
+                  alt=""
+                />
+              </div>
+              {/* <span className="text-lg font-semibold">Axim-RMS Panel</span> */}
 
               <nav className="flex items-center gap-2">
                 <NavLink
@@ -77,7 +93,9 @@ const AppLayout: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 md:gap-3 ml-auto">
-              <span className="text-sm text-slate-600">{user?.name || user?.email}</span>
+              <span className="text-sm text-slate-600">
+                {user?.name || user?.email}
+              </span>
               <Button variant="outline" size="sm" onClick={handleLogout}>
                 <LogOut className="w-4 h-4 mr-2" />
                 Logout

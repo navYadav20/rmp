@@ -256,6 +256,7 @@ export const getApplications = async (req: Request, res: Response) => {
     const limit = parseInt(req.query.limit as string) || 15;
     const offset = (page - 1) * limit;
 
+    let fromClause = "FROM applicants";
     let whereClause = "WHERE 1=1";
     const filterParams: (string | number | boolean)[] = [];
 
@@ -358,7 +359,50 @@ export const getApplications = async (req: Request, res: Response) => {
       filterParams.push(req.query.uploadDateTo as string);
     }
 
-    const countSql = `SELECT COUNT(*) as total FROM applicants ${whereClause}`;
+    // Application No filter
+    if (req.query.application_no) {
+      const application_noInput = req.query.application_no as string;
+      const application_noArray = application_noInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (application_noArray.length > 0) {
+        const application_noConditions = application_noArray
+          .map(() => "application_no LIKE ?")
+          .join(" OR ");
+
+        whereClause += ` AND (${application_noConditions})`;
+        // Add % wildcards for partial matching
+        application_noArray.forEach((s) => filterParams.push(`%${s}%`));
+      }
+    }
+
+    // job code filter
+    if (req.query.job_code) {
+      const jobCodeInput = req.query.job_code as string;
+      const jobCodeArray = jobCodeInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (jobCodeArray.length > 0) {
+        fromClause = `
+          FROM applicants
+          INNER JOIN job_applications ON applicants.id = job_applications.applicant_id
+          INNER JOIN jobs ON job_applications.job_id = jobs.id
+        `;
+
+        const jobCodeConditions = jobCodeArray
+          .map(() => "jobs.job_code LIKE ?")
+          .join(" OR ");
+        whereClause += ` AND (${jobCodeConditions})`;
+
+        jobCodeArray.forEach((s) => filterParams.push(`%${s}%`));
+      }
+    }
+
+    const countSql = `SELECT COUNT(DISTINCT applicants.id) as total ${fromClause} ${whereClause}`;
     const [countRows] = await pool.query<RowDataPacket[]>(
       countSql,
       filterParams
@@ -366,7 +410,12 @@ export const getApplications = async (req: Request, res: Response) => {
     const total = countRows[0].total;
 
     // data query (paginated results)
-    const dataSql = `SELECT * FROM applicants ${whereClause} ORDER BY cv_upload_date DESC LIMIT ? OFFSET ?`;
+    const dataSql = `
+      SELECT DISTINCT applicants.* ${fromClause} 
+      ${whereClause} 
+      ORDER BY applicants.cv_upload_date DESC 
+      LIMIT ? OFFSET ?
+    `;
     const dataParams = [...filterParams, limit, offset];
 
     const [rows] = await pool.query(dataSql, dataParams);
@@ -590,7 +639,7 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
 
           const updateSql = `
                 UPDATE applicants SET 
-                name=?, contact_no=?, skills=?, experience_years=?, 
+                name=?, contact_no=?, dob=?, skills=?, experience_years=?, 
                 current_ctc=?, expected_ctc=?, notice_period_days=?, 
                 ready_for_contract=?, location=?, cv_upload_date=NOW()
                 WHERE id=?
@@ -598,6 +647,7 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
           await connection.query(updateSql, [
             candidate.name,
             contact_no,
+            candidate.dob,
             skills,
             exp,
             curCtc,
@@ -620,15 +670,16 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
           // CASE C: new candidate (unique Email & unique phone)
           const insertSql = `
                 INSERT INTO applicants (
-                name, email, contact_no, skills, experience_years, 
+                name, email, contact_no, dob, skills, experience_years, 
                 current_ctc, expected_ctc, notice_period_days, 
                 ready_for_contract, location, resume_filename
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
             `;
           await connection.query(insertSql, [
             candidate.name,
             email,
             contact_no,
+            candidate.dob,
             skills,
             exp,
             curCtc,

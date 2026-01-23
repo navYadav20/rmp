@@ -1,9 +1,9 @@
 // frontend/src/pages/SearchCV/CVSearchScreen.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import api from "../../api.ts";
-
+import { useSearchParams } from "react-router-dom";
 import {
   Filters,
   mapApiDataToCandidate,
@@ -48,11 +48,14 @@ const initialFilters: Filters = {
   contractRole: "",
   uploadDateFrom: undefined,
   uploadDateTo: undefined,
+  job_code: "",
+  application_no: "",
 };
 
 export function CVSearchScreen() {
   const { user } = useAuth();
   const isAdmin = user?.role?.toLowerCase() === "admin";
+  const [searchParams] = useSearchParams();
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [searchResults, setSearchResults] = useState<Candidate[]>([]);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -74,43 +77,52 @@ export function CVSearchScreen() {
   const ITEMS_PER_PAGE = 15;
 
   // search function
-  const handleSearch = async (page = 1) => {
+  const handleSearch = async (page = 1, filtersOverride?: Filters) => {
     setIsSearching(true);
+    const activeFilters = filtersOverride || filters;
     const params = new URLSearchParams();
-    if (filters.skill) params.append("skill", filters.skill);
-    if (filters.location) params.append("location", filters.location);
-    if (filters.experience && filters.experience !== "all") {
-      if (filters.experience === "fresher") {
+    if (activeFilters.skill) params.append("skill", activeFilters.skill);
+    if (activeFilters.location)
+      params.append("location", activeFilters.location);
+    if (activeFilters.experience && activeFilters.experience !== "all") {
+      if (activeFilters.experience === "fresher") {
         params.append("maxExperience", "0");
-      } else if (filters.experience.includes("+")) {
-        const minVal = filters.experience.replace("+", "");
+      } else if (activeFilters.experience.includes("+")) {
+        const minVal = activeFilters.experience.replace("+", "");
         params.append("minExperience", minVal);
-      } else if (filters.experience.includes("-")) {
-        const parts = filters.experience.split("-");
+      } else if (activeFilters.experience.includes("-")) {
+        const parts = activeFilters.experience.split("-");
         if (parts.length === 2) {
           params.append("minExperience", parts[0]);
           params.append("maxExperience", parts[1]);
         }
       } else {
-        params.append("minExperience", filters.experience);
+        params.append("minExperience", activeFilters.experience);
       }
     }
 
-    if (filters.noticePeriod)
-      params.append("noticePeriod", filters.noticePeriod);
-    if (filters.minCTC) params.append("minCTC", filters.minCTC);
-    if (filters.maxCTC) params.append("maxCTC", filters.maxCTC);
-    if (filters.contractRole)
-      params.append("readyForContract", filters.contractRole);
+    if (activeFilters.noticePeriod)
+      params.append("noticePeriod", activeFilters.noticePeriod);
+    if (activeFilters.minCTC) params.append("minCTC", activeFilters.minCTC);
+    if (activeFilters.maxCTC) params.append("maxCTC", activeFilters.maxCTC);
+    if (activeFilters.contractRole)
+      params.append("readyForContract", activeFilters.contractRole);
+    if (activeFilters.application_no)
+      params.append("application_no", activeFilters.application_no);
+    if (activeFilters.job_code)
+      params.append("job_code", activeFilters.job_code);
 
-    if (filters.uploadDateFrom) {
+    if (activeFilters.uploadDateFrom) {
       params.append(
         "uploadDateFrom",
-        format(filters.uploadDateFrom, "yyyy-MM-dd")
+        format(activeFilters.uploadDateFrom, "yyyy-MM-dd")
       );
     }
-    if (filters.uploadDateTo) {
-      params.append("uploadDateTo", format(filters.uploadDateTo, "yyyy-MM-dd"));
+    if (activeFilters.uploadDateTo) {
+      params.append(
+        "uploadDateTo",
+        format(activeFilters.uploadDateTo, "yyyy-MM-dd")
+      );
     }
 
     params.append("page", page.toString());
@@ -132,14 +144,28 @@ export function CVSearchScreen() {
     }
   };
 
+  useEffect(() => {
+    const jobCodeParam = searchParams.get("job_code");
+
+    if (jobCodeParam) {
+      // Create a new filter object with the Job Code
+      const newFilters = { ...initialFilters, job_code: jobCodeParam };
+
+      setFilters(newFilters);
+
+      handleSearch(1, newFilters);
+    }
+  }, [searchParams]);
+
   const onSearchClick = () => handleSearch(1);
 
   const handleReset = () => {
     setFilters(initialFilters);
-    setSearchResults(candidates);
+    setSearchResults([]);
     setIsSearched(false);
     setCurrentPage(1);
     setTotalPages(1);
+    setTotalRecords(0);
   };
 
   // export logic
@@ -208,13 +234,14 @@ export function CVSearchScreen() {
         Email: candidate.email,
         Mobile: candidate.mobile,
         Location: candidate.location,
+        "Date of Birth": candidate.dob ? candidate.dob.toISOString().split('T')[0].split('-').reverse().join('-') : "N/A",
         "Key Skills": candidate.keySkills.join(", "),
         "Total Experience": formatExperience(candidate.totalExperience),
         "Notice Period": formatNoticePeriod(candidate.noticePeriod),
         "Current CTC": candidate.currentCTC,
         "Expected CTC": candidate.expectedCTC,
         "Contract Role": candidate.contractRole,
-        "CV Upload Date": candidate.cvUploadDate.toISOString().slice(0, 10),
+        "CV Upload Date": candidate.cvUploadDate.toISOString().split('T')[0].split('-').reverse().join('-'),
       }));
 
       const worksheet = XLSX.utils.json_to_sheet(exportData);
@@ -344,6 +371,7 @@ export function CVSearchScreen() {
         handleExport={handleExport}
         isExporting={isExporting}
         isAdmin={isAdmin}
+        totalCount={totalRecords}
       />
 
       {/* --- PAGINATION CONTROLS --- */}

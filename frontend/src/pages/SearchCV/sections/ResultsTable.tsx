@@ -29,6 +29,7 @@ interface Props {
   handleExport: () => Promise<void>;
   isExporting: boolean;
   isAdmin: boolean;
+  totalCount: number;
 }
 
 export const ResultsTable: React.FC<Props> = ({
@@ -41,6 +42,7 @@ export const ResultsTable: React.FC<Props> = ({
   handleExport,
   isExporting,
   isAdmin,
+  totalCount,
 }) => {
   return (
     <Card>
@@ -48,8 +50,8 @@ export const ResultsTable: React.FC<Props> = ({
         <div className="flex items-center justify-between w-full">
           <div>
             <CardTitle>
-              Search Results ({searchResults.length}{" "}
-              {searchResults.length === 1 ? "candidate" : "candidates"})
+              Search Results ({totalCount}{" "}
+              {totalCount === 1 ? "candidate" : "candidates"})
             </CardTitle>
             {isSearched && (
               <CardDescription>

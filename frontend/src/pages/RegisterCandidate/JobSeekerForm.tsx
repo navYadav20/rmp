@@ -8,7 +8,7 @@ import {
   CardDescription,
   CardTitle,
 } from "../../components/ui/card";
-import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, Eye } from "lucide-react";
 import api from "../../api";
 import { JobSeekerFormData } from "./types";
 import { useJobCheck } from "./hooks/useJobCheck";
@@ -19,12 +19,15 @@ import { PersonalInfoSection } from "./sections/PersonalInfoSection";
 import { ProfessionalInfoSection } from "./sections/ProfessionalInfoSection";
 import { ContractRoleSection } from "./sections/ContractRoleSection";
 import { SubmitButton } from "./sections/SubmitButton";
+import { Button } from "../../components/ui/button";
+import { JobDetailsModal } from "./sections/JobDetailsModal";
 
 export function JobSeekerForm() {
   const { isLoadingJob, jobError, jobDetails, jobId } = useJobCheck();
   // 1. DETERMINE CURRENCY
   // If job exists, use its currency. Otherwise, default to INR.
   const applicationCurrency = jobDetails?.currency || "INR";
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   const {
     register,
@@ -197,24 +200,25 @@ export function JobSeekerForm() {
 
   return (
     <Card className="shadow-xl relative overflow-hidden">
-      {/* Add a colored banner if applying for a specific job */}
       {jobDetails && (
-        <div className="bg-primary/10 border-b border-primary/20 p-4 flex items-center gap-3">
-          {/* <div className="bg-secondary border-b border-secondary p-4 flex items-center gap-3"> */}
-          <CheckCircle2 className="w-5 h-5 text-primary" />
-          <div>
+        <div className="flex items-center justify-center gap-3 bg-primary/10 border border-primary/20 rounded-lg px-4 py-3 text-center md:text-left">
+          <div className="leading-tight">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Applying For
+              Job Details
             </p>
-            <h2 className="text-lg font-bold text-primary leading-tight">
-              {jobDetails.title}
-            </h2>
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-semibold text-primary">
+              {jobDetails.title} ({jobDetails.job_code})
+            </h1>
+            <Button
+              variant="outline"
+              size="sm"
+              className="bg-white hover:bg-gray-50 text-xs border-primary/20 shadow-sm cursor-pointer mt-2"
+              onClick={() => setIsDetailsOpen(true)}
+            >
+              <Eye className="w-2 h-2" />
+              View Job Description
+            </Button>
           </div>
-          {jobDetails.job_code && (
-            <div className="ml-auto text-xs bg-background px-2 py-1 rounded border">
-              {jobDetails.job_code}
-            </div>
-          )}
         </div>
       )}
 
@@ -258,6 +262,11 @@ export function JobSeekerForm() {
           <SubmitButton isSubmitting={isSubmitting} />
         </form>
       </CardContent>
+      <JobDetailsModal
+        open={isDetailsOpen}
+        onOpenChange={setIsDetailsOpen}
+        job={jobDetails}
+      />
     </Card>
   );
 }

@@ -1,3 +1,4 @@
+// frontend/src/pages/SearchCV/types.ts
 import { format as dfFormat } from "date-fns";
 
 export interface Candidate {
@@ -28,6 +29,8 @@ export type Filters = {
   contractRole: string;
   uploadDateFrom?: Date;
   uploadDateTo?: Date;
+  application_no?: string;
+  job_code?: string;
 };
 
 export const FILE_BASE_URL = "http://localhost:5000/uploads/";

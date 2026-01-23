@@ -161,10 +161,10 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
         )}
       </div>
 
-      {/* Description */}
+      {/* Description ( Description -> candidate’s Profile) */}
       {job.description && (
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold mb-3">Job Description</h2>
+          <h2 className="text-lg font-semibold mb-3">Candidate's Profile</h2>
           <SafeHTML content={job.description} />
         </div>
       )}
@@ -186,10 +186,10 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
         </div>
       )}
 
-      {/* Responsibilities */}
+      {/* Responsibilities (Responsibilities -> Job Profile )*/}
       {job.responsibilities && (
         <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold mb-3">Responsibilities</h2>
+          <h2 className="text-lg font-semibold mb-3">Job Profile</h2>
           <SafeHTML content={job.responsibilities} />
         </div>
       )}

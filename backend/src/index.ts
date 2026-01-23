@@ -9,6 +9,8 @@ import path from "path";
 import userRoutes from "./routes/user.routes";
 import { startCronJobs } from "./services/cron.service";
 import educationRoutes from "./routes/education.route";
+import applicationNoRoutes from "./routes/applicationNo.routes";
+import jobCodeRoutes from "./routes/jobCode.routes";
 dotenv.config();
 
 const app: Express = express();
@@ -24,8 +26,10 @@ app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 startCronJobs();
 
 // api routes
+app.use("/api/v1/applications", applicationNoRoutes);
 app.use("/api/v1/applications", applicantRoutes);
 app.use("/api/v1/skills", skillRoutes);
+app.use("/api/v1/jobs", jobCodeRoutes);
 app.use("/api/v1/jobs", jobRoutes);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);

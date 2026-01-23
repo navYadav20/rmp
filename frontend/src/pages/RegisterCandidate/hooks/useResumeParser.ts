@@ -27,7 +27,7 @@ export function useResumeParser(setValue: UseFormSetValue<JobSeekerFormData>) {
       setSelectedFile(file);
       setIsParsing(true);
       const toastId = toast.loading("Parsing resume..."); // Show loading state
-      
+
       const parseFormData = new FormData();
       parseFormData.append("resume", file);
 
@@ -42,8 +42,8 @@ export function useResumeParser(setValue: UseFormSetValue<JobSeekerFormData>) {
           }
         );
 
-        const { name, email, contact } = response.data;
-        let fieldsFound=0;
+        const { name, email, contact, location } = response.data;
+        let fieldsFound = 0;
 
         if (name && name !== "Could not determine name") {
           setValue("name", name);
@@ -57,8 +57,16 @@ export function useResumeParser(setValue: UseFormSetValue<JobSeekerFormData>) {
           setValue("mobile", contact);
           fieldsFound++;
         }
+        if (location) {
+          setValue("location", location);
+          fieldsFound++;
+        }
+        if (response.data.skills && response.data.skills.length > 0) {
+          setValue("keySkills", response.data.skills);
+          fieldsFound++;
+        }
 
-       toast.dismiss(toastId); 
+        toast.dismiss(toastId);
 
         if (fieldsFound > 0) {
           toast.success("CV uploaded and parsed successfully", {

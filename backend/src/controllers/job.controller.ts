@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import pool from "../config/db";
 import { RowDataPacket, ResultSetHeader } from "mysql2";
+import { generateJobCode } from "../services/jobCode.service";
 
 export const getJobForApplication = async (req: Request, res: Response) => {
   try {
@@ -8,7 +9,9 @@ export const getJobForApplication = async (req: Request, res: Response) => {
 
     //  query the database for specific job
     const sql = `
-      SELECT id, title, job_code, is_published,publish_date, expiry_date, currency 
+      SELECT id, title, job_code, is_published,publish_date, expiry_date, currency,short_description, description, employment_type, seniority_level, category,
+        min_experience, max_experience, min_ctc, max_ctc, location_city, location_state, location_country, is_remote_allowed,
+        skills, responsibilities, qualifications, perks, contact_email 
       FROM jobs 
       WHERE id = ?
     `;
@@ -62,6 +65,21 @@ export const getJobForApplication = async (req: Request, res: Response) => {
         title: job.title,
         job_code: job.job_code,
         currency: job.currency,
+        short_description: job.short_description,
+        description: job.description,
+        employment_type: job.employment_type,
+        location_city: job.location_city,
+        location_state: job.location_state,
+        location_country: job.location_country,
+        is_remote_allowed: Boolean(job.is_remote_allowed),
+        min_experience: job.min_experience,
+        max_experience: job.max_experience,
+        min_ctc: job.min_ctc,
+        max_ctc: job.max_ctc,
+        skills: job.skills,
+        responsibilities: job.responsibilities,
+        qualifications: job.qualifications,
+        perks: job.perks,
       },
     });
   } catch (error: any) {
@@ -77,7 +95,7 @@ export const createJob = async (req: Request, res: Response) => {
   try {
     const {
       title,
-      job_code,
+      // job_code,
       short_description,
       description,
       employment_type,
@@ -105,6 +123,8 @@ export const createJob = async (req: Request, res: Response) => {
       expiry_date,
       created_by,
     } = req.body;
+
+    const job_code  = await generateJobCode(pool);
 
     const sql = `
       INSERT INTO jobs (
@@ -158,7 +178,7 @@ export const createJob = async (req: Request, res: Response) => {
 
     res
       .status(201)
-      .json({ message: "Job created successfully", jobId: result.insertId });
+      .json({ message: "Job created successfully", jobId: result.insertId, job_code });
   } catch (error: any) {
     console.error("Error creating job:", error);
     res
@@ -170,12 +190,15 @@ export const createJob = async (req: Request, res: Response) => {
 // get all Jobs (with search & Filters)
 export const getAllJobs = async (req: Request, res: Response) => {
   try {
-    let query = `SELECT * FROM jobs WHERE 1=1`;
+    let query = `SELECT jobs.*, COUNT(job_applications.id) as applicant_count 
+      FROM jobs 
+      LEFT JOIN job_applications ON jobs.id = job_applications.job_id
+      WHERE 1=1`;
     const params: any[] = [];
 
     // Search Filter
     if (req.query.search) {
-      query += ` AND (title LIKE ? OR job_code LIKE ?)`;
+      query += ` AND (jobs.title LIKE ? OR jobs.job_code LIKE ?)`;
       const searchTerm = `%${req.query.search}%`;
       params.push(searchTerm, searchTerm);
     }
@@ -183,13 +206,16 @@ export const getAllJobs = async (req: Request, res: Response) => {
     // status Filter
     if (req.query.status) {
       if (req.query.status === "active") {
-        query += ` AND is_published = 1`;
+        query += ` AND jobs.is_published = 1`;
       } else if (req.query.status === "closed") {
-        query += ` AND is_published = 0`;
+        query += ` AND jobs.is_published = 0`;
       }
     }
 
-    query += ` ORDER BY created_at DESC`;
+    query += ` GROUP BY jobs.id`;
+
+    // Add ORDER BY
+    query += ` ORDER BY jobs.created_at DESC`;
 
     const [rows] = await pool.query(query, params);
     res.status(200).json(rows);
@@ -220,7 +246,7 @@ export const updateJob = async (req: Request, res: Response) => {
     const jobId = req.params.id;
     const {
       title,
-      job_code,
+      // job_code,
       short_description,
       description,
       employment_type,
@@ -251,7 +277,7 @@ export const updateJob = async (req: Request, res: Response) => {
 
     const sql = `
       UPDATE jobs SET
-        title=?, job_code=?, short_description=?, description=?,
+        title=?, short_description=?, description=?,
         employment_type=?, seniority_level=?, category=?,
         min_experience=?, max_experience=?, min_ctc=?, max_ctc=?, currency=?,
         location_city=?, location_state=?, location_country=?, is_remote_allowed=?,
@@ -268,7 +294,7 @@ export const updateJob = async (req: Request, res: Response) => {
 
     await pool.query(sql, [
       title,
-      job_code,
+      // job_code,
       short_description,
       description,
       employment_type,
@@ -312,5 +338,30 @@ export const deleteJob = async (req: Request, res: Response) => {
     res.status(200).json({ message: "Job deleted successfully" });
   } catch (error: any) {
     res.status(500).send({ message: "Error deleting job" });
+  }
+};
+
+// API to search job codes
+export const searchJobCodes = async (req: Request, res: Response) => {
+  try {
+    const query = req.query.q as string;
+
+    if (!query || query.trim() === "") {
+      return res.json([]);
+    }
+
+    const sql = `
+      SELECT job_code 
+      FROM jobs 
+      WHERE job_code LIKE ? 
+      LIMIT 8
+    `;
+
+    const [rows] = await pool.query<RowDataPacket[]>(sql, [`%${query}%`]);
+
+    res.json(rows);
+  } catch (error) {
+    console.error("Error searching job codes:", error);
+    res.status(500).json([]);
   }
 };

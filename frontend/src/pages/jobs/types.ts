@@ -40,6 +40,8 @@ export interface Job {
   created_at?: string;
   updated_by?: string;
   updated_at?: string;
+
+  applicant_count?: number;
 }
 
 // check if job is active or not
