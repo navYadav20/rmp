@@ -8,13 +8,13 @@ export const startCronJobs = () => {
   cron.schedule("*/1 * * * *", async () => {
     try {
       const [result] = await pool.query(
-        "UPDATE users SET otp_code = NULL, otp_expires_at = NULL WHERE otp_expires_at < NOW()"
+        "UPDATE users SET otp_code = NULL, otp_expires_at = NULL WHERE otp_expires_at < UTC_TIMESTAMP()",
       );
 
       // log only if something was cleaned up to avoid spamming console
       if ((result as any).affectedRows > 0) {
         console.log(
-          `[Cron]: Cleaned up ${(result as any).affectedRows} expired OTPs.`
+          `[Cron]: Cleaned up ${(result as any).affectedRows} expired OTPs.`,
         );
       }
     } catch (error) {
@@ -37,17 +37,17 @@ export const startCronJobs = () => {
 
       if (rows.length > 0) {
         console.log(
-          `[Cron]: Found ${rows.length} birthdays! Sending emails...`
+          `[Cron]: Found ${rows.length} birthdays! Sending emails...`,
         );
 
         await Promise.all(
           rows.map((candidate) =>
-            sendBirthdayWish(candidate.email, candidate.name)
-          )
+            sendBirthdayWish(candidate.email, candidate.name),
+          ),
         );
 
         console.log(
-          `[Cron]: Successfully processed ${rows.length} birthday emails.`
+          `[Cron]: Successfully processed ${rows.length} birthday emails.`,
         );
       } else {
         console.log("[Cron]: No birthdays found for today.");
@@ -58,6 +58,6 @@ export const startCronJobs = () => {
   });
 
   console.log(
-    "[Cron]: Jobs started (OTP cleanup: 1min, Birthday Check: Daily 9am)."
+    "[Cron]: Jobs started (OTP cleanup: 1min, Birthday Check: Daily 9am).",
   );
 };

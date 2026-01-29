@@ -72,7 +72,7 @@ export const submitApplication = async (req: Request, res: Response) => {
 
     const resume_filename = (req.file as any).key || req.file.filename;
     const isContractReady = ["true", "1", true, "yes"].includes(
-      ready_for_contract
+      ready_for_contract,
     );
 
     // 1 HANDLE APPLICANT (Upsert) - ALWAYS RUNS
@@ -88,7 +88,7 @@ export const submitApplication = async (req: Request, res: Response) => {
 
     const emailMatch = existingRows.find((row) => row.email === email);
     const phoneMatch = existingRows.find(
-      (row) => row.contact_no === contact_no
+      (row) => row.contact_no === contact_no,
     );
 
     if (emailMatch) {
@@ -107,7 +107,7 @@ export const submitApplication = async (req: Request, res: Response) => {
         UPDATE applicants SET 
           name = ?, email = ?, contact_no = ?, dob = ?, skills = ?, experience_years = ?, 
           current_ctc = ?, expected_ctc = ?, currency = ?, notice_period_days = ?, 
-          ready_for_contract = ?, location = ?, resume_filename = ?, cv_upload_date = NOW()
+          ready_for_contract = ?, location = ?, resume_filename = ?, cv_upload_date = UTC_TIMESTAMP()
         WHERE id = ?
       `;
 
@@ -184,7 +184,7 @@ export const submitApplication = async (req: Request, res: Response) => {
       // get job title, job code for email
       const [jobRows] = await connection.query<RowDataPacket[]>(
         "SELECT title, job_code FROM jobs WHERE id = ?",
-        [jobIdToApply]
+        [jobIdToApply],
       );
       if (jobRows.length > 0) {
         jobTitle = jobRows[0].title;
@@ -214,7 +214,7 @@ export const submitApplication = async (req: Request, res: Response) => {
       // send email
       const [appRows] = await pool.query<RowDataPacket[]>(
         "SELECT application_no FROM applicants WHERE id = ?",
-        [applicantId]
+        [applicantId],
       );
 
       const applicationNo = appRows[0]?.application_no || "N/A";
@@ -224,7 +224,7 @@ export const submitApplication = async (req: Request, res: Response) => {
         name,
         applicationNo,
         jobTitle,
-        jobCode
+        jobCode,
       );
       res.status(201).send({ message: "Application submitted successfully!" });
     } else {
@@ -232,7 +232,7 @@ export const submitApplication = async (req: Request, res: Response) => {
       // send email without job title, job code
       const [appRows] = await pool.query<RowDataPacket[]>(
         "SELECT application_no FROM applicants WHERE id = ?",
-        [applicantId]
+        [applicantId],
       );
       const applicationNo = appRows[0]?.application_no || "N/A";
       sendApplicationConfirmation(email, name, applicationNo, null, null);
@@ -298,7 +298,7 @@ export const getApplications = async (req: Request, res: Response) => {
     const minExp = getNumberValue("minExperience");
     const maxExp = getNumberValue("maxExperience");
     // console.log(`[DEBUG] Filter Exp: min=${minExp}, max=${maxExp}`);
-    const realTimeExpLogic = `(COALESCE(experience_years, 0) + (DATEDIFF(NOW(), cv_upload_date) / 365.25))`;
+    const realTimeExpLogic = `(COALESCE(experience_years, 0) + (DATEDIFF(UTC_TIMESTAMP(), cv_upload_date) / 365.25))`;
     const fresherThreshold = 0.083;
     // CASE A: User selected "Fresher" (0 to 0)
     if (maxExp === 0 && (minExp === 0 || minExp === null)) {
@@ -343,7 +343,7 @@ export const getApplications = async (req: Request, res: Response) => {
     if (req.query.readyForContract) {
       const contractValue = req.query.readyForContract as string;
       const isContractReady = ["true", "1", "yes"].includes(
-        contractValue.toLowerCase()
+        contractValue.toLowerCase(),
       );
       whereClause += " AND ready_for_contract = ?";
       filterParams.push(isContractReady);
@@ -405,7 +405,7 @@ export const getApplications = async (req: Request, res: Response) => {
     const countSql = `SELECT COUNT(DISTINCT applicants.id) as total ${fromClause} ${whereClause}`;
     const [countRows] = await pool.query<RowDataPacket[]>(
       countSql,
-      filterParams
+      filterParams,
     );
     const total = countRows[0].total;
 
@@ -459,7 +459,7 @@ export const updateApplicant = async (req: Request, res: Response) => {
       dob,
     } = req.body;
     let updateSql = `update applicants set name=?, email=?, contact_no=?, dob=?, skills=?, experience_years=?,
-      current_ctc=?, expected_ctc=?, currency=?, notice_period_days=?, ready_for_contract=?, location=?, cv_upload_date = NOW()`;
+      current_ctc=?, expected_ctc=?, currency=?, notice_period_days=?, ready_for_contract=?, location=?, cv_upload_date = UTC_TIMESTAMP()`;
 
     const params = [
       name,
@@ -490,7 +490,7 @@ export const updateApplicant = async (req: Request, res: Response) => {
 
     const [updatedRows] = await connection.query<RowDataPacket[]>(
       "SELECT * FROM applicants WHERE id = ?",
-      [applicantId]
+      [applicantId],
     );
 
     res.status(200).json({
@@ -517,7 +517,7 @@ export const getResumeUrl = async (req: Request, res: Response) => {
     //  get the S3 Key (filename) from the database
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT resume_filename FROM applicants WHERE id = ?",
-      [applicantId]
+      [applicantId],
     );
 
     if (rows.length === 0 || !rows[0].resume_filename) {
@@ -604,19 +604,19 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
         const checkSql = `SELECT id, email, contact_no FROM applicants WHERE email = ? OR contact_no = ?`;
         const [existingRows] = await connection.query<RowDataPacket[]>(
           checkSql,
-          [email, contact_no]
+          [email, contact_no],
         );
 
         const emailMatch = existingRows.find((row) => row.email === email);
         const phoneMatch = existingRows.find(
-          (row) => row.contact_no === contact_no
+          (row) => row.contact_no === contact_no,
         );
 
         const skills = Array.isArray(candidate.keySkills)
           ? candidate.keySkills.join(", ")
           : candidate.keySkills;
         const isContractReady = ["true", "1", true, "yes"].includes(
-          String(candidate.contractRole).toLowerCase()
+          String(candidate.contractRole).toLowerCase(),
         );
 
         const exp = parseExperienceString(candidate.totalExperience);
@@ -631,7 +631,7 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
           // if excel has a phone number that belongs to a different ID, skip this row.
           if (phoneMatch && phoneMatch.id !== id) {
             console.warn(
-              `[Bulk Import] Skipped ${email}: Phone ${contact_no} belongs to another user.`
+              `[Bulk Import] Skipped ${email}: Phone ${contact_no} belongs to another user.`,
             );
             errorCount++;
             continue;
@@ -641,7 +641,7 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
                 UPDATE applicants SET 
                 name=?, contact_no=?, dob=?, skills=?, experience_years=?, 
                 current_ctc=?, expected_ctc=?, notice_period_days=?, 
-                ready_for_contract=?, location=?, cv_upload_date=NOW()
+                ready_for_contract=?, location=?, cv_upload_date=UTC_TIMESTAMP()
                 WHERE id=?
             `;
           await connection.query(updateSql, [
@@ -662,7 +662,7 @@ export const bulkImportApplicants = async (req: Request, res: Response) => {
           // CASE B: email is new, but Phone exists on someone else's account
           // skip this row
           console.warn(
-            `[Bulk Import] Skipped ${email}: Phone ${contact_no} already taken.`
+            `[Bulk Import] Skipped ${email}: Phone ${contact_no} already taken.`,
           );
           errorCount++;
           continue;

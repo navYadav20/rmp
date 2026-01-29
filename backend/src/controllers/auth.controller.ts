@@ -14,7 +14,7 @@ export const registerUser = async (req: Request, res: Response) => {
 
     const [existing] = await pool.query<RowDataPacket[]>(
       "SELECT id FROM users WHERE email = ?",
-      [email]
+      [email],
     );
 
     if (existing.length > 0) {
@@ -29,7 +29,7 @@ export const registerUser = async (req: Request, res: Response) => {
 
     const [result] = await pool.query<ResultSetHeader>(
       "INSERT INTO users (name, email, password_hash, role, status) VALUES (?, ?, ?, ?, 'Active')",
-      [name, email, hashedPassword, userRole]
+      [name, email, hashedPassword, userRole],
     );
 
     res.status(201).json({
@@ -50,7 +50,7 @@ export const loginUser = async (req: Request, res: Response) => {
     // find user by email
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT * FROM users WHERE email = ?",
-      [email]
+      [email],
     );
 
     if (rows.length === 0) {
@@ -76,13 +76,14 @@ export const loginUser = async (req: Request, res: Response) => {
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
       authConfig.jwtSecret,
-      { expiresIn: authConfig.jwtExpiresIn as SignOptions["expiresIn"] }
+      { expiresIn: authConfig.jwtExpiresIn as SignOptions["expiresIn"] },
     );
 
     // update last login time
-    await pool.query("UPDATE users SET last_login = NOW() WHERE id = ?", [
-      user.id,
-    ]);
+    await pool.query(
+      "UPDATE users SET last_login = UTC_TIMESTAMP() WHERE id = ?",
+      [user.id],
+    );
 
     // send response
     res.json({
@@ -108,7 +109,7 @@ export const sendOtp = async (req: Request, res: Response) => {
 
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT * FROM users WHERE email = ?",
-      [email]
+      [email],
     );
 
     if (rows.length === 0) {
@@ -133,7 +134,7 @@ export const sendOtp = async (req: Request, res: Response) => {
 
     await pool.query(
       "UPDATE users SET otp_code = ?, otp_expires_at = ? WHERE id = ?",
-      [otp, expiresAt, user.id]
+      [otp, expiresAt, user.id],
     );
 
     // send email
@@ -161,7 +162,7 @@ export const verifyOtp = async (req: Request, res: Response) => {
 
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT * FROM users WHERE email = ?",
-      [email]
+      [email],
     );
 
     if (rows.length === 0) {
@@ -190,12 +191,12 @@ export const verifyOtp = async (req: Request, res: Response) => {
       authConfig.jwtSecret,
       {
         expiresIn: authConfig.jwtExpiresIn as SignOptions["expiresIn"],
-      }
+      },
     );
 
     await pool.query(
-      "UPDATE users SET otp_code = NULL, otp_expires_at = NULL, last_login = NOW() WHERE id = ?",
-      [user.id]
+      "UPDATE users SET otp_code = NULL, otp_expires_at = NULL, last_login = UTC_TIMESTAMP() WHERE id = ?",
+      [user.id],
     );
 
     // return data
@@ -220,7 +221,7 @@ export const getMe = async (req: any, res: Response) => {
   try {
     const [rows] = await pool.query<RowDataPacket[]>(
       "SELECT id, name, email, role, status, created_at FROM users WHERE id = ?",
-      [req.user.id]
+      [req.user.id],
     );
 
     if (rows.length === 0)

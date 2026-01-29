@@ -124,7 +124,7 @@ export const createJob = async (req: Request, res: Response) => {
       created_by,
     } = req.body;
 
-    const job_code  = await generateJobCode(pool);
+    const job_code = await generateJobCode(pool);
 
     const sql = `
       INSERT INTO jobs (
@@ -178,7 +178,11 @@ export const createJob = async (req: Request, res: Response) => {
 
     res
       .status(201)
-      .json({ message: "Job created successfully", jobId: result.insertId, job_code });
+      .json({
+        message: "Job created successfully",
+        jobId: result.insertId,
+        job_code,
+      });
   } catch (error: any) {
     console.error("Error creating job:", error);
     res
@@ -230,7 +234,7 @@ export const getJobById = async (req: Request, res: Response) => {
   try {
     const [rows] = await pool.query<RowDataPacket[]>(
       `SELECT * FROM jobs WHERE id = ?`,
-      [req.params.id]
+      [req.params.id],
     );
     if (rows.length === 0)
       return res.status(404).json({ message: "Job not found" });
@@ -283,7 +287,7 @@ export const updateJob = async (req: Request, res: Response) => {
         location_city=?, location_state=?, location_country=?, is_remote_allowed=?,
         skills=?, tags=?, responsibilities=?, qualifications=?, perks=?,
         apply_link=?, contact_email=?, contact_phone=?,
-        is_published=?, publish_date=?, expiry_date=?, updated_by=?, updated_at=NOW()
+        is_published=?, publish_date=?, expiry_date=?, updated_by=?, updated_at=UTC_TIMESTAMP()
       WHERE id=?
     `;
 
