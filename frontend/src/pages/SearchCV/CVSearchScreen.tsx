@@ -16,7 +16,6 @@ import { FilterSection } from "./sections/FilterSection.tsx";
 import { ResultsTable } from "./sections/ResultsTable.tsx";
 import { EditCandidateForm } from "./EditCandidateForm.tsx";
 import { ImportDataDialog } from "./ImportDataDialog.tsx";
-import axios from "axios";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +23,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "../../components/ui/dialog.tsx";
-import { format } from "date-fns";
+import { format, set } from "date-fns";
 import { CVPreviewModal } from "./sections/CVPreviewModal.tsx";
 import {
   Pagination,
@@ -63,12 +62,17 @@ export function CVSearchScreen() {
   const [isExporting, setIsExporting] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [editingCandidate, setEditingCandidate] = useState<Candidate | null>(
-    null
+    null,
   );
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewFileUrl, setPreviewFileUrl] = useState<string | null>(null);
   const [previewCandidateName, setPreviewCandidateName] = useState("");
+
+  // selection state
+  const [selectedCandidates, setSelectedCandidates] = useState<
+    Map<string, Candidate>
+  >(new Map());
 
   // PAGINATION STATE
   const [currentPage, setCurrentPage] = useState(1);
@@ -115,13 +119,13 @@ export function CVSearchScreen() {
     if (activeFilters.uploadDateFrom) {
       params.append(
         "uploadDateFrom",
-        format(activeFilters.uploadDateFrom, "yyyy-MM-dd")
+        format(activeFilters.uploadDateFrom, "yyyy-MM-dd"),
       );
     }
     if (activeFilters.uploadDateTo) {
       params.append(
         "uploadDateTo",
-        format(activeFilters.uploadDateTo, "yyyy-MM-dd")
+        format(activeFilters.uploadDateTo, "yyyy-MM-dd"),
       );
     }
 
@@ -166,10 +170,99 @@ export function CVSearchScreen() {
     setCurrentPage(1);
     setTotalPages(1);
     setTotalRecords(0);
+    setSelectedCandidates(new Map());
+  };
+
+  // selection handlers
+  const toggleSelection = (candidate: Candidate) => {
+    setSelectedCandidates((prev) => {
+      const newMap = new Map(prev);
+      if (newMap.has(candidate.id)) {
+        newMap.delete(candidate.id);
+      } else {
+        newMap.set(candidate.id, candidate);
+      }
+      return newMap;
+    });
+  };
+
+  const toggleSelectAll = (currentData: Candidate[]) => {
+    const allSelected = currentData.every((c) => selectedCandidates.has(c.id));
+
+    setSelectedCandidates((prev) => {
+      const newMap = new Map(prev);
+      if (allSelected) {
+        currentData.forEach((c) => newMap.delete(c.id));
+      } else {
+        currentData.forEach((c) => newMap.set(c.id, c));
+      }
+      return newMap;
+    });
+  };
+
+  // Function to Generate Excel
+  const generateExcel = (data: Candidate[]) => {
+    const exportData = data.map((candidate: Candidate) => ({
+      Name: candidate.name,
+      Email: candidate.email,
+      Mobile: candidate.mobile,
+      Location: candidate.location,
+      "Date of Birth": candidate.dob
+        ? candidate.dob
+            .toISOString()
+            .split("T")[0]
+            .split("-")
+            .reverse()
+            .join("-")
+        : "",
+      "Key Skills": candidate.keySkills.join(", "),
+      "Total Experience": formatExperience(candidate.totalExperience),
+      "Notice Period": formatNoticePeriod(candidate.noticePeriod),
+      "Current CTC": candidate.currentCTC,
+      "Expected CTC": candidate.expectedCTC,
+      "Contract Role": candidate.contractRole,
+      "CV Upload Date": candidate.cvUploadDate
+        .toISOString()
+        .split("T")[0]
+        .split("-")
+        .reverse()
+        .join("-"),
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Candidates");
+
+    const maxWidth = 50;
+    const columnWidths = Object.keys(exportData[0] || {}).map((key) => {
+      const maxLength = Math.max(
+        key.length,
+        ...exportData.map((row: any) => String(row[key] || "").length),
+      );
+      return { wch: Math.min(maxLength + 2, maxWidth) };
+    });
+    worksheet["!cols"] = columnWidths;
+
+    const fileName = `Candidates_Export_${new Date()
+      .toISOString()
+      .replace(/[:.]/g, "_")}.xlsx`;
+    XLSX.writeFile(workbook, fileName);
+  };
+
+  const handleExportSelected = () => {
+    const dataToExport = Array.from(selectedCandidates.values());
+    if (dataToExport.length === 0) {
+      toast.error("No candidates selected");
+      return;
+    }
+
+    generateExcel(dataToExport);
+    toast.success(`Exported ${dataToExport.length} selected candidates`);
+    setSelectedCandidates(new Map());
   };
 
   // export logic
-  const handleExport = async () => {
+  const handleExportAll = async () => {
     setIsExporting(true);
     try {
       const params = new URLSearchParams();
@@ -205,18 +298,18 @@ export function CVSearchScreen() {
       if (filters.uploadDateFrom) {
         params.append(
           "uploadDateFrom",
-          format(filters.uploadDateFrom, "yyyy-MM-dd")
+          format(filters.uploadDateFrom, "yyyy-MM-dd"),
         );
       }
       if (filters.uploadDateTo) {
         params.append(
           "uploadDateTo",
-          format(filters.uploadDateTo, "yyyy-MM-dd")
+          format(filters.uploadDateTo, "yyyy-MM-dd"),
         );
       }
 
-      // important: Request a huge limit to bypass pagination and get ALL matching rows
-      params.append("limit", "10000");
+      // request huge limit
+      params.append("limit", "50000");
 
       const response = await api.get(`/applications?${params.toString()}`);
 
@@ -228,42 +321,8 @@ export function CVSearchScreen() {
         setIsExporting(false);
         return;
       }
-
-      const exportData = dataToExport.map((candidate: Candidate) => ({
-        Name: candidate.name,
-        Email: candidate.email,
-        Mobile: candidate.mobile,
-        Location: candidate.location,
-        "Date of Birth": candidate.dob ? candidate.dob.toISOString().split('T')[0].split('-').reverse().join('-') : "N/A",
-        "Key Skills": candidate.keySkills.join(", "),
-        "Total Experience": formatExperience(candidate.totalExperience),
-        "Notice Period": formatNoticePeriod(candidate.noticePeriod),
-        "Current CTC": candidate.currentCTC,
-        "Expected CTC": candidate.expectedCTC,
-        "Contract Role": candidate.contractRole,
-        "CV Upload Date": candidate.cvUploadDate.toISOString().split('T')[0].split('-').reverse().join('-'),
-      }));
-
-      const worksheet = XLSX.utils.json_to_sheet(exportData);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Candidates");
-
-      const maxWidth = 50;
-      const columnWidths = Object.keys(exportData[0] || {}).map((key) => {
-        const maxLength = Math.max(
-          key.length,
-          ...exportData.map((row: any) => String(row[key] || "").length)
-        );
-        return { wch: Math.min(maxLength + 2, maxWidth) };
-      });
-      worksheet["!cols"] = columnWidths;
-
-      const fileName = `Candidates_Export_${new Date()
-        .toISOString()
-        .replace(/[:.]/g, "_")}.xlsx`;
-      XLSX.writeFile(workbook, fileName);
-
-      toast.success(`Exported ${dataToExport.length} candidates to Excel`);
+      generateExcel(dataToExport);
+      toast.success(`Exported ${dataToExport.length} candidates`);
     } catch (error) {
       console.error("Export failed", error);
       toast.error("Failed to export data");
@@ -284,7 +343,7 @@ export function CVSearchScreen() {
     try {
       // request the "Download" version of the URL
       const response = await api.get(
-        `/applications/${candidate.id}/resume?download=true`
+        `/applications/${candidate.id}/resume?download=true`,
       );
       const signedUrl = response.data.url;
 
@@ -336,7 +395,7 @@ export function CVSearchScreen() {
     setEditingCandidate(candidate);
   const handleSaveCandidate = async (updatedCandidate: Candidate) => {
     setSearchResults((prev) =>
-      prev.map((c) => (c.id === updatedCandidate.id ? updatedCandidate : c))
+      prev.map((c) => (c.id === updatedCandidate.id ? updatedCandidate : c)),
     );
     setEditingCandidate(null);
     // toast.success("Candidate updated locally (demo)");
@@ -347,7 +406,7 @@ export function CVSearchScreen() {
     const updatedCandidates = [...candidates, ...importedCandidates];
     setCandidates(updatedCandidates);
     setSearchResults((prev) =>
-      isSearched ? [...prev, ...importedCandidates] : updatedCandidates
+      isSearched ? [...prev, ...importedCandidates] : updatedCandidates,
     );
   };
 
@@ -368,7 +427,11 @@ export function CVSearchScreen() {
         onView={handleViewCV}
         onDownload={handleDownloadCV}
         setIsImportDialogOpen={setIsImportDialogOpen}
-        handleExport={handleExport}
+        handleExportAll={handleExportAll}
+        handleExportSelected={handleExportSelected}
+        selectedCandidates={selectedCandidates}
+        toggleSelection={toggleSelection}
+        toggleSelectAll={toggleSelectAll}
         isExporting={isExporting}
         isAdmin={isAdmin}
         totalCount={totalRecords}

@@ -17,6 +17,7 @@ import {
 import { Inbox, FileUp, FileDown, Loader2 } from "lucide-react";
 import { Candidate } from "../types";
 import { Button } from "../../../components/ui/button";
+import { Checkbox } from "../../../components/ui/checkbox";
 import { TableRowItem } from "./TableRowItem";
 
 interface Props {
@@ -26,7 +27,13 @@ interface Props {
   onView: (c: Candidate) => void;
   onDownload: (c: Candidate) => void;
   setIsImportDialogOpen: (v: boolean) => void;
-  handleExport: () => Promise<void>;
+  handleExportAll: () => Promise<void>;
+  handleExportSelected: () => void;
+  // selection props
+  selectedCandidates: Map<string, Candidate>;
+  toggleSelection: (c: Candidate) => void;
+  toggleSelectAll: (currentData: Candidate[]) => void;
+
   isExporting: boolean;
   isAdmin: boolean;
   totalCount: number;
@@ -39,11 +46,21 @@ export const ResultsTable: React.FC<Props> = ({
   onView,
   onDownload,
   setIsImportDialogOpen,
-  handleExport,
+  handleExportAll,
+  handleExportSelected,
+  selectedCandidates,
+  toggleSelection,
+  toggleSelectAll,
   isExporting,
   isAdmin,
   totalCount,
 }) => {
+  const isAllSelected =
+    searchResults.length > 0 &&
+    searchResults.every((c) => selectedCandidates.has(c.id));
+
+  const selectedCount = selectedCandidates.size;
+
   return (
     <Card>
       <CardHeader>
@@ -68,18 +85,31 @@ export const ResultsTable: React.FC<Props> = ({
               <FileUp className="w-4 h-4 mr-2" /> Import
             </Button>
             {isAdmin && (
-              <Button
-                variant="outline"
-                onClick={handleExport}
-                disabled={isExporting}
-              >
-                {isExporting ? (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
+              <>
+                {/* export all */}
+                <Button
+                  variant="outline"
+                  onClick={handleExportAll}
+                  disabled={isExporting || totalCount === 0}
+                >
                   <FileDown className="w-4 h-4 mr-2" />
-                )}
-                Export
-              </Button>
+                  Export All
+                </Button>
+
+                {/* export selected */}
+                <Button
+                  variant="outline"
+                  onClick={handleExportSelected}
+                  disabled={selectedCount === 0 || isExporting}
+                >
+                  {isExporting ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <FileDown className="w-4 h-4 mr-2" />
+                  )}
+                  {selectedCount > 0 ? `Export (${selectedCount})` : "Export"}
+                </Button>
+              </>
             )}
           </div>
         </div>
@@ -102,6 +132,13 @@ export const ResultsTable: React.FC<Props> = ({
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-[50px]">
+                      <Checkbox
+                        checked={isAllSelected}
+                        onCheckedChange={() => toggleSelectAll(searchResults)}
+                        aria-label="Select all on page"
+                      />
+                    </TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Contact</TableHead>
                     <TableHead>Key Skills</TableHead>
@@ -113,7 +150,7 @@ export const ResultsTable: React.FC<Props> = ({
                     <TableHead>Contract Role</TableHead>
                     <TableHead>CV Update Date</TableHead>
                     <TableHead
-                      style={{ position: "sticky", right: '-1px', zIndex: 50 }}
+                      style={{ position: "sticky", right: "-1px", zIndex: 50 }}
                       className="w-[20%] bg-white"
                     >
                       Actions
@@ -135,6 +172,8 @@ export const ResultsTable: React.FC<Props> = ({
                       <TableRowItem
                         key={candidate.id}
                         candidate={candidate}
+                        isSelected={selectedCandidates.has(candidate.id)}
+                        toggleSelection={toggleSelection}
                         onEdit={onEdit}
                         onView={onView}
                         onDownload={onDownload}

@@ -138,8 +138,8 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
               job.max_experience !== undefined
                 ? `${job.min_experience} - ${job.max_experience} years`
                 : job.min_experience !== undefined
-                ? `${job.min_experience}+ years`
-                : `Up to ${job.max_experience} years`}
+                  ? `${job.min_experience}+ years`
+                  : `Up to ${job.max_experience} years`}
             </p>
           </div>
         )}
@@ -154,8 +154,8 @@ export function JobDetails({ job, onClose, onEdit }: JobDetailsProps) {
               {job.min_ctc !== undefined && job.max_ctc !== undefined
                 ? `${job.currency || "INR"} ${job.min_ctc} - ${job.max_ctc}`
                 : job.min_ctc !== undefined
-                ? `${job.currency || "INR"} ${job.min_ctc}+`
-                : `Up to ${job.currency || "INR"} ${job.max_ctc}`}
+                  ? `${job.currency || "INR"} ${job.min_ctc}+`
+                  : `Up to ${job.currency || "INR"} ${job.max_ctc}`}
             </p>
           </div>
         )}

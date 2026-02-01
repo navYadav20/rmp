@@ -71,7 +71,7 @@ export const CVPreviewModal: React.FC<CVPreviewModalProps> = ({
     } catch (err) {
       console.error("Failed to render DOCX:", err);
       setError(
-        "Failed to load the document preview. The file might be corrupted or incompatible."
+        "Failed to load the document preview. The file might be corrupted or incompatible.",
       );
     } finally {
       setLoading(false);
@@ -89,7 +89,7 @@ export const CVPreviewModal: React.FC<CVPreviewModalProps> = ({
       const ext = fileExtension || "docx";
       link.setAttribute(
         "download",
-        `${candidateName.replace(/\s+/g, "_")}_CV.${ext}`
+        `${candidateName.replace(/\s+/g, "_")}_CV.${ext}`,
       );
       document.body.appendChild(link);
       link.click();
@@ -176,7 +176,7 @@ export const CVPreviewModal: React.FC<CVPreviewModalProps> = ({
           {isDoc && fileUrl && (
             <iframe
               src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(
-                fileUrl
+                fileUrl,
               )}`}
               className="w-full flex-1 border-none"
               title="DOC Preview"
