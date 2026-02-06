@@ -1,11 +1,16 @@
 
-  # Job Seeker Input Form
+## add .env.local
 
-  This is a code bundle for Job Seeker Input Form. The original project is available at https://www.figma.com/design/5Te6P7DdxAAhxsPebyiAJM/Job-Seeker-Input-Form.
+First, run the development server:
 
-  ## Running the code
+```
+# URL of your Python backend
+NEXT_PUBLIC_API_URL="http://127.0.0.1:8000"
 
-  Run `npm i` to install the dependencies.
+# Secret for NextAuth.js
+NEXTAUTH_SECRET="a_very_long_and_super_random_secret_string_for_nextauth"
 
-  Run `npm run dev` to start the development server.
-  
+# Tells NextAuth your base URL so it uses the APP router
+NEXTAUTH_URL="http://localhost:3000"
+```
+

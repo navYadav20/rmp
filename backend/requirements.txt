@@ -1,0 +1,23 @@
+# Core Framework
+fastapi
+uvicorn[standard]
+
+# Database
+sqlmodel          # Combines Pydantic and SQLAlchemy (perfect for FastAPI)
+psycopg2-binary   # Standard PostgreSQL driver
+alembic           # For database migrations
+
+# Authentication & Security
+python-jose[cryptography]  # For JWT tokens
+bcrypt           # For password hashing
+
+# Config
+pydantic-settings # For managing .env variables
+
+# File Uploads
+python-multipart  # Required by FastAPI for forms
+
+# Resume Parsing (DIY)
+pypdf             # The modern PDF reader
+spacy             # The NLP library
+# (You also need a spaCy model, see below)
